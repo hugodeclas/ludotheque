@@ -13,7 +13,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fbf8f2,#16141a);--card:light-dark(#fff,#221f28);--ink:light-dark(#1d1a22,#f3efe8);--mute:light-dark(#6d6773,#a8a2ae);--line:light-dark(#e8e2d8,#36313d);--red:#e5483b;--redk:#b8302a;--blue:light-dark(#2f5bd3,#86a2ff);--sun:#ffc933;--win:light-dark(#1d8048,#62d79a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;line-height:1.05;margin:0;font-weight:600}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -117,15 +117,48 @@ textarea{min-height:110px;font-size:14px}
 label.l{font-weight:800;font-size:14px;display:block;margin-bottom:6px}
 .check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:22px;min-height:22px;height:22px}
 </style>
+<style>
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:700;font-size:14px}
+.opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.why{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}.why span{background:rgba(255,255,255,.22);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}
+.sugg{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;width:100%;text-align:start}
+.sugg .mini{width:44px;height:44px;font-size:16px}.sugg h3{font-size:16px}.sugg .fit{margin-left:auto;font-weight:800;font-size:13px;color:var(--win);flex:none}
+.pickgrid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.pickgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}}
+</style>
 <section class="view" id="v-pick" hidden>
+<div class="pickgrid">
 <div class="pick">
-<h2 style="font-size:28px">À quoi on joue ?</h2>
-<div><label class="l">Nombre de joueurs</label><div class="stepper"><button data-act="np-" aria-label="Moins">−</button><b id="np">4</b><button data-act="np+" aria-label="Plus">+</button></div></div>
-<div><label class="l" for="pDur">Durée max</label><select id="pDur"><option value="0">Peu importe</option><option value="30">30 min</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option></select></div>
+<h2 style="font-size:28px">Que jouer ?</h2>
+<p class="note" style="margin:-6px 0 0">Dis combien vous êtes et le temps que vous avez : je te propose le jeu le plus adapté.</p>
+<div><label class="l">Joueurs autour de la table</label><div class="stepper"><button data-act="np-" aria-label="Moins">−</button><b id="np">4</b><button data-act="np+" aria-label="Plus">+</button></div></div>
+<div><label class="l">Temps disponible</label><div class="opts" id="tOpts">
+<button data-t="0" aria-pressed="true">Peu importe</button><button data-t="30" aria-pressed="false">30 min</button><button data-t="45" aria-pressed="false">45 min</button><button data-t="60" aria-pressed="false">1 h</button><button data-t="90" aria-pressed="false">1 h 30</button><button data-t="120" aria-pressed="false">2 h</button><button data-t="180" aria-pressed="false">3 h et +</button></div></div>
+<div><label class="l">Chercher dans</label><div class="opts" id="srcOpts"><button data-src="owned" aria-pressed="true">Ma collection</button><button data-src="all" aria-pressed="false">Collection + joués ailleurs</button></div></div>
 <label class="check"><input type="checkbox" id="pNew"> Favoriser les jeux jamais joués</label>
-<button class="btn red" data-act="draw">Tirer au sort</button>
+</div>
 <div id="pickRes"></div>
 </div>
+</section>
+
+<style>
+.barc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;width:100%;text-align:start}
+.barc .mini{width:56px;height:56px;border-radius:14px}
+.barc h3{font-size:18px;overflow-wrap:anywhere}.barc .stars{font-size:18px}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:light-dark(#f1ece4,#2e2a35);margin-inline-start:6px;vertical-align:2px}
+.tag.try{background:var(--sun);color:#1d1a22}
+.crit{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 2.5em;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.crit .tr{background:light-dark(#f1ece4,#2e2a35);border-radius:6px;height:12px}.crit .tr i{display:block;height:100%;border-radius:6px;background:var(--sun)}
+.rrow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.rrow span{font-weight:700;font-size:14px}
+.rrow .rate button{width:38px;height:44px;font-size:24px}
+</style>
+<section class="view" id="v-bars" hidden>
+<div class="bar">
+<div class="seg" id="bSeg"><button data-bf="all" aria-pressed="true">Tous</button><button data-bf="visited" aria-pressed="false">Visités</button><button data-bf="totry" aria-pressed="false">À tester</button></div>
+<select id="bSort" style="width:auto"><option value="note">Mieux notés</option><option value="recent">Visite récente</option><option value="city">Par ville</option><option value="name">A → Z</option></select>
+</div>
+<div id="bars"></div>
 </section>
 </main>
 
@@ -133,16 +166,18 @@ label.l{font-weight:800;font-size:14px;display:block;margin-bottom:6px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
 nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--mute);min-height:52px;justify-content:center}
 nav button[aria-current=page]{color:var(--red)}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-nav .add span{width:54px;height:54px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;margin-top:-22px;box-shadow:0 4px 14px rgba(229,72,59,.45)}
-nav .add svg{stroke-width:3}
+.fab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--red);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(229,72,59,.45);z-index:6}
+.fab svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+nav button{font-size:11.5px}
 </style>
 <nav>
 <button data-v="coll" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>Jeux</button>
 <button data-v="plays"><svg viewBox="0 0 24 24"><path d="M8 4h11v16H8zM5 4v16"/><path d="M11 9h5M11 13h5"/></svg>Parties</button>
-<button class="add" data-act="add" aria-label="Ajouter"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+<button data-v="pick"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/></svg>Que jouer</button>
+<button data-v="bars"><svg viewBox="0 0 24 24"><path d="M6 4h10v6a5 5 0 0 1-10 0z"/><path d="M16 6h2a2 2 0 0 1 0 4h-2M8 20h6M11 15v5"/></svg>Bars</button>
 <button data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Stats</button>
-<button data-v="pick"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/></svg>Hasard</button>
 </nav>
+<button class="fab" data-act="add" aria-label="Ajouter"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 
 <style>
 .sheet{position:fixed;inset:0;background:rgba(10,8,14,.5);z-index:10;display:flex;align-items:flex-end;justify-content:center}
@@ -158,7 +193,7 @@ nav .add svg{stroke-width:3}
 .rate{display:flex;gap:4px}.rate button{width:44px;height:44px;border:0;background:none;font-size:28px;color:var(--line);padding:0}.rate button.on{color:var(--sun)}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.acts .btn{flex:1 1 auto}
 .choice{display:grid;gap:12px}.choice .btn{font-size:18px;padding:18px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:20;display:flex;gap:14px;align-items:center;font-weight:700;max-width:92vw}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(148px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:20;display:flex;gap:14px;align-items:center;font-weight:700;max-width:92vw}
 .toast[hidden]{display:none}.toast button{background:none;border:0;color:var(--sun);font-weight:800;min-height:36px}
 </style>
 <div class="sheet" id="sheet" hidden><div class="pn" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Fermer">×</button><div id="sb"></div></div></div>
@@ -169,8 +204,8 @@ nav .add svg{stroke-width:3}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const S={games:[],plays:[]};
-let view='coll',filter='owned',q='',sortBy='name',np=4,draft=null,undoFn=null,tT=0;
+const S={games:[],plays:[],bars:[]};
+let tMax=0,src='owned',pickIdx=0,bFilter='all',bSort='note',view='coll',filter='owned',q='',sortBy='name',np=4,draft=null,undoFn=null,tT=0;
 const COLS=['#e5483b','#2f5bd3','#e0900f','#1d8048','#8a43c7','#d4517a','#138a8a','#6b4f3a','#3d4a5c'];
 const col=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return COLS[h%COLS.length]};
 const ini=s=>String(s).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
@@ -193,12 +228,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let cfg={};try{cfg=JSON.parse(lsGet(CK)||'{}')}catch(e){}
 if(!cfg.baseId)cfg.baseId=DEFAULT_BASE_ID;
 let pendingDel=[];try{pendingDel=JSON.parse(lsGet(DK)||'[]')}catch(e){}
-try{const o=JSON.parse(lsGet(LK)||'{}');S.games=o.games||[];S.plays=o.plays||[]}catch(e){}
-const saveLocal=()=>{lsSet(LK,JSON.stringify({games:S.games,plays:S.plays}));lsSet(CK,JSON.stringify(cfg));lsSet(DK,JSON.stringify(pendingDel))};
+try{const o=JSON.parse(lsGet(LK)||'{}');S.games=o.games||[];S.plays=o.plays||[];S.bars=o.bars||[]}catch(e){}
+const saveLocal=()=>{lsSet(LK,JSON.stringify({games:S.games,plays:S.plays,bars:S.bars}));lsSet(CK,JSON.stringify(cfg));lsSet(DK,JSON.stringify(pendingDel))};
 const cleanToken=v=>{v=String(v||'').replace(/[\s​-‍﻿]/g,'');if(/^(Pat|PAT)[A-Za-z0-9]/.test(v))v='pat'+v.slice(3);return v};
 const cleanBase=v=>{v=String(v||'').replace(/[\s​-‍﻿]/g,'');const m=v.match(/app[A-Za-z0-9]{14}/i);return m?'app'+m[0].slice(3):v};
 const atOn=()=>!!(cfg.token&&cfg.baseId);
-const T_G='Jeux',T_P='Parties';
+const T_G='Jeux',T_P='Parties',T_B='Bars';
+const tableOf=k=>k==='games'?T_G:k==='plays'?T_P:T_B;
 async function at(method,table,path,body,retry){
   const r=await fetch(`https://api.airtable.com/v0/${cfg.baseId}/${encodeURIComponent(table)}${path||''}`,{method,headers:{Authorization:'Bearer '+cfg.token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
   if(r.status===429&&!retry){await sleep(1500);return at(method,table,path,body,true)}
@@ -208,6 +244,8 @@ async function at(method,table,path,body,retry){
 async function listAll(table){let out=[],off='';do{const j=await at('GET',table,'?pageSize=100'+(off?'&offset='+encodeURIComponent(off):''));out.push(...j.records);off=j.offset||'';if(off)await sleep(220)}while(off);return out}
 const ST={owned:'Collection',wish:'Envie',other:'Joué ailleurs'},STr={Collection:'owned',Envie:'wish','Joué ailleurs':'other'};
 const nn=v=>v===''||v==null?null:v;
+const bFields=b=>({'Nom':b.name,'Ville':b.city||'','Adresse':b.address||'','Statut':b.status==='totry'?'À tester':'Visité','Note':b.rating||null,'Choix de jeux':b.r1||null,'Ambiance':b.r2||null,'Boissons et snacks':b.r3||null,'Rapport qualité-prix':b.r4||null,'Tarif':b.price||'','Dernière visite':b.visit||null,'Site web':b.url||null,'Notes':b.notes||'','ID appli':b.id});
+const bFrom=r=>{const f=r.fields;return {id:f['ID appli']||r.id,rid:r.id,name:f['Nom']||'(sans nom)',city:f['Ville']||'',address:f['Adresse']||'',status:f['Statut']==='À tester'?'totry':'visited',rating:f['Note']||0,r1:f['Choix de jeux']||0,r2:f['Ambiance']||0,r3:f['Boissons et snacks']||0,r4:f['Rapport qualité-prix']||0,price:f['Tarif']||'',visit:f['Dernière visite']||'',url:f['Site web']||'',notes:f['Notes']||'',created:Date.parse(r.createdTime)||0}};
 const gFields=g=>({'Nom':g.name,'Statut':ST[g.status]||'Collection','Joueurs min':nn(g.minP),'Joueurs max':nn(g.maxP),'Durée (min)':nn(g.duration),'Note':g.rating||null,'Prix':nn(g.price),'Notes':g.notes||'','ID appli':g.id});
 const gFrom=r=>{const f=r.fields;return {id:f['ID appli']||r.id,rid:r.id,name:f['Nom']||'(sans nom)',status:STr[f['Statut']]||'owned',minP:f['Joueurs min']??null,maxP:f['Joueurs max']??null,duration:f['Durée (min)']??null,rating:f['Note']||0,price:f['Prix']??null,notes:f['Notes']||'',created:Date.parse(r.createdTime)||0}};
 const pFields=p=>{const g=gById(p.gameId),pl=p.players||[];return {'Partie':(g?g.name:'?')+' · '+(p.date?fmtD(p.date):''),'Jeu':g&&g.rid?[g.rid]:[],'Date':p.date||null,'Durée (min)':nn(p.duration),'Lieu':p.location||'','Joueurs':pl.map(x=>(x.win?'★ ':'')+x.name+(x.score!==''&&x.score!=null?' : '+x.score:'')).join('\n'),'Gagnant(s)':pl.filter(x=>x.win).map(x=>x.name).join(', '),'Notes':p.notes||'','Données':JSON.stringify(pl),'ID appli':p.id}};
@@ -243,11 +281,11 @@ async function pushMany(table,items,fieldsOf){
 async function sync(force){
   if(!atOn())return setSync('off');
   if(syncing){again=true;return}
-  const dirty=pendingDel.length||S.games.some(x=>x._dirty)||S.plays.some(x=>x._dirty);
+  const dirty=pendingDel.length||S.games.some(x=>x._dirty)||S.plays.some(x=>x._dirty)||S.bars.some(x=>x._dirty);
   if(!force&&!dirty&&cfg.last&&Date.now()-cfg.last<15*60000)return setSync('ok');
   syncing=true;setSync('busy');
   try{
-    for(const t of [T_G,T_P]){
+    for(const t of [T_G,T_P,T_B]){
       const ids=pendingDel.filter(d=>d.t===t);
       for(let i=0;i<ids.length;i+=10){
         const ch=ids.slice(i,i+10);
@@ -258,12 +296,14 @@ async function sync(force){
     }
     await pushMany(T_G,S.games.filter(x=>x._dirty),gFields);
     await pushMany(T_P,S.plays.filter(x=>x._dirty),pFields);
+    let barsOk=true;try{await pushMany(T_B,S.bars.filter(x=>x._dirty),bFields)}catch(e){if(e.status===404||e.status===403)barsOk=false;else throw e}
     const GR=await listAll(T_G);await sleep(220);const PR=await listAll(T_P);
     const games=GR.map(gFrom),gmap={};for(const g of games)gmap[g.rid]=g.id;
     const plays=PR.map(r=>pFrom(r,gmap));
     const kG=S.games.filter(g=>g._dirty||!g.rid),kP=S.plays.filter(p=>p._dirty||!p.rid);
     S.games=[...games.filter(g=>!kG.some(k=>k.id===g.id)),...kG];
     S.plays=[...plays.filter(p=>!kP.some(k=>k.id===p.id)),...kP];
+    if(barsOk){try{await sleep(220);const BR=(await listAll(T_B)).map(bFrom),kB=S.bars.filter(b=>b._dirty||!b.rid);S.bars=[...BR.filter(b=>!kB.some(k=>k.id===b.id)),...kB]}catch(e){if(e.status!==404&&e.status!==403)throw e}}
     cfg.last=Date.now();saveLocal();render();setSync('ok');
   }catch(e){
     setSync('err',e.status===401||e.status===403?'Jeton refusé ou sans accès à la base':e.status===404||e.status===422?'Base ou tables introuvables':navigator.onLine===false?'Hors ligne':'Erreur Airtable');
@@ -279,7 +319,7 @@ async function put(k,o){
   saveLocal();render();queueSync();
 }
 async function del(k,id){
-  const o=S[k].find(x=>x.id===id);if(o&&o.rid)pendingDel.push({t:k==='games'?T_G:T_P,rid:o.rid});
+  const o=S[k].find(x=>x.id===id);if(o&&o.rid)pendingDel.push({t:tableOf(k),rid:o.rid});
   S[k]=S[k].filter(x=>x.id!==id);saveLocal();render();queueSync();
 }
 function settingsForm(){
@@ -298,6 +338,7 @@ async function saveSettings(){
   try{await at('GET',T_G,'?maxRecords=1');await at('GET',T_P,'?maxRecords=1')}
   catch(e){cfg=old;$('#sMsg').textContent=e.status===401||e.status===403?"Jeton refusé, ou il n'a pas accès à cette base.":e.status===404?'Base introuvable, ou il manque les tables « Jeux » et « Parties ».':'Connexion impossible pour le moment.';return}
   for(const g of S.games)if(!g.rid)g._dirty=true;
+  for(const b of S.bars)if(!b.rid)b._dirty=true;
   for(const p of S.plays)if(!p.rid)p._dirty=true;
   saveLocal();close();toast('Airtable branché');sync(true);
 }
@@ -320,8 +361,8 @@ function render(){
   $('#kP').textContent=S.plays.length;$('#kH').textContent=hIndex(cnt);
   $('#dlGames').innerHTML=S.games.map(g=>`<option value="${esc(g.name)}">`).join('');
   $('#dlPlayers').innerHTML=players().map(p=>`<option value="${esc(p.name)}">`).join('');
-  $('#dlLoc').innerHTML=[...new Set(S.plays.map(p=>p.location).filter(Boolean))].map(l=>`<option value="${esc(l)}">`).join('');
-  if(view==='coll')renderColl(cnt);else if(view==='plays')renderPlays();else if(view==='stats')renderStats(cnt);
+  $('#dlLoc').innerHTML=[...new Set([...S.bars.map(b=>b.name),...S.plays.map(p=>p.location)].filter(Boolean))].map(l=>`<option value="${esc(l)}">`).join('');
+  if(view==='coll')renderColl(cnt);else if(view==='plays')renderPlays();else if(view==='stats')renderStats(cnt);else if(view==='pick')suggest();else if(view==='bars')renderBars();
 }
 function renderColl(cnt){
   const last=lastBy();
@@ -422,13 +463,13 @@ function gameDetail(id){
   ${g.notes?`<p style="white-space:pre-wrap">${esc(g.notes)}</p>`:''}
   <div class="acts" style="margin-top:16px"><button class="btn red" data-act="playFor" data-id="${esc(g.id)}">Nouvelle partie</button><button class="btn ghost" data-act="editGame" data-id="${esc(g.id)}">Modifier</button></div>`);
 }
-function playForm(p,gameId){
+function playForm(p,gameId,loc){
   const g=p?gById(p.gameId):gameId?gById(gameId):null;
   draft={kind:'play',id:p&&p.id,created:p&&p.created,players:p?(p.players||[]).map(x=>({...x})):[{name:'',score:'',win:false}]};
   open(`<h2>${p?'Modifier la partie':'Nouvelle partie'}</h2><form class="f" id="fp">
   <div><label class="l" for="pG">Jeu</label><input id="pG" list="dlGames" required autocomplete="off" value="${esc(g&&g.name)}" placeholder="Nom du jeu"></div>
   <div class="two"><div><label class="l" for="pD">Date</label><input id="pD" type="date" value="${esc(p?p.date:today())}"></div><div><label class="l" for="pT">Durée (min)</label><input id="pT" type="number" inputmode="numeric" min="0" value="${esc(p?p.duration:(g&&g.duration)||'')}"></div></div>
-  <div><label class="l" for="pL">Lieu</label><input id="pL" list="dlLoc" value="${esc(p&&p.location)}" autocomplete="off"></div>
+  <div><label class="l" for="pL">Lieu</label><input id="pL" list="dlLoc" value="${esc(p?p.location:loc||'')}" autocomplete="off"></div>
   <div><label class="l">Joueurs, scores et gagnant</label><div class="chips" id="known" style="margin-bottom:8px"></div><div class="f" id="prows"></div><button type="button" class="btn ghost" data-act="addRow" style="margin-top:8px;width:100%">Ajouter un joueur</button></div>
   <div><label class="l" for="pN">Notes</label><textarea id="pN">${esc(p&&p.notes)}</textarea></div>
   <div class="acts"><button class="btn red" type="submit">Enregistrer</button>${p?`<button class="btn danger" type="button" data-act="delPlay" data-id="${esc(p.id)}">Supprimer</button>`:''}</div></form>`);
@@ -454,15 +495,94 @@ function savePlay(){
   close();put('plays',o);toast('Partie enregistrée');
 }
 
-/* ---------- tirage ---------- */
-function draw(){
-  const cnt=countBy();const max=+$('#pDur').value;
-  let L=S.games.filter(g=>g.status==='owned').filter(g=>(!g.minP||g.minP<=np)&&(!g.maxP||g.maxP>=np)).filter(g=>!max||!g.duration||g.duration<=max);
-  const el=$('#pickRes');
-  if(!L.length){el.innerHTML=`<p class="note">${S.games.some(g=>g.status==='owned')?'Aucun jeu de ta collection ne correspond.':'Ajoute des jeux à ta collection pour pouvoir tirer au sort.'}</p>`;return}
-  if($('#pNew').checked){const n=L.filter(g=>!cnt[g.id]);if(n.length)L=n}
-  const g=L[Math.floor(Math.random()*L.length)];
-  el.innerHTML=`<div class="result" style="background:${col(g.name)}"><p style="margin:0 0 6px;opacity:.9">Ce soir, ce sera…</p><h2>${esc(g.name)}</h2><p style="margin:8px 0 0;opacity:.9">${esc([fmtMin(g.duration),cnt[g.id]?cnt[g.id]+' partie'+(cnt[g.id]>1?'s':'')+' jouée'+(cnt[g.id]>1?'s':''):'Jamais joué'].filter(Boolean).join(' · '))}</p></div><div class="acts" style="margin-top:10px"><button class="btn ghost" data-act="draw">Relancer</button><button class="btn" data-act="playFor" data-id="${esc(g.id)}">Noter la partie</button></div>`;
+/* ---------- que jouer ? ---------- */
+const plLabel=g=>g.minP?(g.maxP&&g.maxP!=g.minP?g.minP+'–'+g.maxP:g.minP)+' j':'';
+function suggest(){
+  const el=$('#pickRes');if(!el)return;
+  const cnt=countBy(),last=lastBy(),fresh=$('#pNew').checked;
+  const pool=S.games.filter(g=>src==='all'?g.status!=='wish':g.status==='owned');
+  const R=[];
+  for(const g of pool){
+    const pOk=(!g.minP||g.minP<=np)&&(!g.maxP||g.maxP>=np);
+    const dOk=!tMax||tMax>=180||!g.duration||g.duration<=tMax;
+    if(!pOk||!dOk)continue;
+    let sc=(g.rating||3)*2;const why=[];
+    if(g.minP&&g.maxP){
+      sc+=2;const mid=(g.minP+g.maxP)/2;sc+=2-Math.min(2,Math.abs(np-mid)/2);
+      why.push(g.minP===g.maxP?'Pile '+np+' joueurs':'Se joue de '+g.minP+' à '+g.maxP);
+    }else sc-=2;
+    if(g.duration){
+      if(tMax&&tMax<180){const f=g.duration/tMax;sc+=f>=.6?3:f>=.35?1.5:0}
+      else if(tMax>=180&&g.duration>=90)sc+=2;
+      why.push(fmtMin(g.duration));
+    }else if(tMax)sc-=2;
+    if(g.rating)why.push('★'.repeat(g.rating));
+    const n=cnt[g.id]||0,days=last[g.id]?(Date.now()-parseD(last[g.id]))/864e5:0;
+    if(!n){sc+=fresh?8:1.5;why.push('Jamais joué')}
+    else{sc+=Math.min(3,days/30);if(days>=60)why.push('Pas sorti depuis '+(days>=365?'plus d\'un an':Math.round(days/30)+' mois'))}
+    const miss=[!g.minP&&'joueurs',!g.duration&&tMax&&'durée'].filter(Boolean);
+    R.push({g,sc,why,n,miss});
+  }
+  R.sort((a,b)=>b.sc-a.sc||a.g.name.localeCompare(b.g.name,'fr'));
+  if(!pool.length){el.innerHTML=`<div class="empty"><h2>Pas encore de jeux</h2><p>Ajoute tes jeux avec leur nombre de joueurs et leur durée pour recevoir des propositions.</p><button class="btn red" data-act="newGame">Ajouter un jeu</button></div>`;return}
+  if(!R.length){el.innerHTML=`<div class="panel2" style="margin-top:0"><h2>Aucun jeu ne colle</h2><p class="note">Rien dans ${src==='all'?'tes jeux':'ta collection'} pour ${np} joueur${np>1?'s':''}${tMax&&tMax<180?' en '+esc(fmtMin(tMax))+' maximum':''}. Essaie avec plus de temps, ou en cherchant aussi dans les jeux joués ailleurs.</p></div>`;return}
+  const best=R[pickIdx%R.length],g=best.g;
+  el.innerHTML=`<div class="result" style="background:${col(g.name)}"><p style="margin:0 0 6px;opacity:.9">${pickIdx?'Autre idée…':'Ma proposition'}</p><h2>${esc(g.name)}</h2><div class="why">${best.why.map(w=>`<span>${esc(w)}</span>`).join('')}</div>${best.miss.length?`<p style="margin:10px 0 0;font-size:13px;opacity:.9">Infos manquantes : ${esc(best.miss.join(', '))}</p>`:''}</div>
+  <div class="acts" style="margin-top:10px">${R.length>1?'<button class="btn ghost" data-act="pickNext">Autre idée</button>':''}<button class="btn" data-act="playFor" data-id="${esc(g.id)}">Noter la partie</button></div>
+  <h3 style="font:600 20px Fredoka,sans-serif;margin:22px 0 10px">Tous les jeux qui conviennent (${R.length})</h3>
+  ${R.map(x=>`<button class="sugg" data-game="${esc(x.g.id)}"><div class="mini" style="background:${col(x.g.name)}">${esc(ini(x.g.name))}</div><div><h3>${esc(x.g.name)}</h3><div class="meta">${[plLabel(x.g),fmtMin(x.g.duration),x.n?x.n+' partie'+(x.n>1?'s':''):'jamais joué'].filter(Boolean).map(esc).join(' · ')}</div></div>${x.miss.length?'<span class="fit" style="color:var(--mute)">infos ?</span>':''}</button>`).join('')}`;
+}
+
+/* ---------- bars à jeux ---------- */
+const CRIT=[['r1','Choix de jeux'],['r2','Ambiance'],['r3','Boissons et snacks'],['r4','Rapport qualité-prix']];
+function barPlays(){const m={};for(const p of S.plays){const k=(p.location||'').trim().toLowerCase();if(k)(m[k]=m[k]||[]).push(p)}return m}
+function renderBars(){
+  const el=$('#bars');if(!el)return;
+  if(!S.bars.length){el.innerHTML=`<div class="empty"><h2>Aucun bar répertorié</h2><p>Ajoute les bars à jeux où tu es allé, ou ceux que tu veux tester, et donne-leur une note.</p><button class="btn red" data-act="newBar">Ajouter un bar</button></div>`;return}
+  const bp=barPlays();
+  let L=S.bars.filter(b=>bFilter==='all'||b.status===bFilter);
+  const by={note:(a,b)=>(b.rating||0)-(a.rating||0)||a.name.localeCompare(b.name,'fr'),recent:(a,b)=>(b.visit||'').localeCompare(a.visit||''),city:(a,b)=>(a.city||'~').localeCompare(b.city||'~','fr')||a.name.localeCompare(b.name,'fr'),name:(a,b)=>a.name.localeCompare(b.name,'fr')};
+  L.sort(by[bSort]);
+  if(!L.length){el.innerHTML='<div class="empty">Aucun bar dans cette liste.</div>';return}
+  el.innerHTML=L.map(b=>{const n=(bp[b.name.trim().toLowerCase()]||[]).length;
+    return `<button class="barc" data-bar="${esc(b.id)}"><div class="mini" style="background:${col(b.name)}">${esc(ini(b.name))}</div><div><h3>${esc(b.name)}${b.status==='totry'?'<span class="tag try">À tester</span>':''}</h3><div class="meta">${[b.city,b.price].filter(Boolean).map(esc).join(' · ')||'&nbsp;'}</div>${b.rating?`<div class="stars">${stars(b.rating)}</div>`:''}<div class="meta">${[n?n+' partie'+(n>1?'s':'')+' jouée'+(n>1?'s':'')+' ici':'',b.visit?'Dernière visite : '+fmtD(b.visit):''].filter(Boolean).map(esc).join(' · ')}</div></div></button>`}).join('');
+}
+const rateRow=(k,label,v)=>`<div class="rrow"><span>${esc(label)}</span><div class="rate">${[1,2,3,4,5].map(i=>`<button type="button" data-bk="${k}" data-bv="${i}" class="${i<=v?'on':''}" aria-label="${esc(label)} : ${i} sur 5">★</button>`).join('')}</div></div>`;
+function barForm(b){
+  b=b||{status:'visited'};
+  draft={kind:'bar',id:b.id,created:b.created,rating:b.rating||0,r1:b.r1||0,r2:b.r2||0,r3:b.r3||0,r4:b.r4||0};
+  open(`<h2>${b.id?'Modifier le bar':'Nouveau bar à jeux'}</h2><form class="f" id="fb">
+  <div><label class="l" for="bN">Nom</label><input id="bN" required value="${esc(b.name)}" autocomplete="off"></div>
+  <div class="two"><div><label class="l" for="bC">Ville</label><input id="bC" value="${esc(b.city)}"></div><div><label class="l" for="bS">Statut</label><select id="bS"><option value="visited"${b.status!=='totry'?' selected':''}>Visité</option><option value="totry"${b.status==='totry'?' selected':''}>À tester</option></select></div></div>
+  <div><label class="l" for="bA">Adresse</label><input id="bA" value="${esc(b.address)}"></div>
+  <div class="panel2" style="margin:0;padding:12px">${rateRow('rating','Note globale',draft.rating)}${CRIT.map(([k,l])=>rateRow(k,l,draft[k])).join('')}</div>
+  <div class="two"><div><label class="l" for="bT">Tarif</label><input id="bT" value="${esc(b.price)}" placeholder="ex. 5 € / pers."></div><div><label class="l" for="bV">Dernière visite</label><input id="bV" type="date" value="${esc(b.visit)}"></div></div>
+  <div><label class="l" for="bU">Site web</label><input id="bU" type="url" inputmode="url" autocapitalize="off" value="${esc(b.url)}" placeholder="https://"></div>
+  <div><label class="l" for="bNo">Notes</label><textarea id="bNo" placeholder="Ce que tu as aimé, jeux à retenter, réservation…">${esc(b.notes)}</textarea></div>
+  <div class="acts"><button class="btn red" type="submit">Enregistrer</button>${b.id?`<button class="btn danger" type="button" data-act="delBar" data-id="${esc(b.id)}">Supprimer</button>`:''}</div></form>`);
+}
+function saveBar(){
+  const name=$('#bN').value.trim();if(!name)return;
+  let url=$('#bU').value.trim();if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
+  const o={id:draft.id||nid(),name,city:$('#bC').value.trim(),address:$('#bA').value.trim(),status:$('#bS').value,rating:draft.rating,r1:draft.r1,r2:draft.r2,r3:draft.r3,r4:draft.r4,price:$('#bT').value.trim(),visit:$('#bV').value,url,notes:$('#bNo').value.trim(),created:draft.created||Date.now()};
+  close();put('bars',o);toast(name+' enregistré');
+}
+function barDetail(id){
+  const b=S.bars.find(x=>x.id===id);if(!b)return;
+  const P=(barPlays()[b.name.trim().toLowerCase()]||[]).sort((x,y)=>(y.date||'').localeCompare(x.date||''));
+  const gc={};for(const p of P){const g=gById(p.gameId);if(g)gc[g.name]=(gc[g.name]||0)+1}
+  const top=Object.entries(gc).sort((x,y)=>y[1]-x[1]).slice(0,5);
+  const site=/^https:\/\//i.test(b.url||'')?b.url:'';
+  open(`<div class="tile" style="background:${col(b.name)};border-radius:16px;aspect-ratio:auto;height:96px;margin-bottom:14px">${esc(ini(b.name))}</div>
+  <h2>${esc(b.name)}${b.status==='totry'?'<span class="tag try">À tester</span>':''}</h2>
+  <p class="meta" style="margin-top:-8px">${[b.address,b.city].filter(Boolean).map(esc).join(', ')}</p>
+  ${b.rating?`<div class="stars" style="font-size:26px">${stars(b.rating)}</div>`:''}
+  ${CRIT.some(([k])=>b[k])?`<div style="margin-top:10px">${CRIT.filter(([k])=>b[k]).map(([k,l])=>`<div class="crit"><span>${esc(l)}</span><div class="tr"><i style="width:${b[k]*20}%"></i></div><b>${b[k]}/5</b></div>`).join('')}</div>`:''}
+  <div class="big" style="margin-top:12px"><div><b>${P.length}</b><span>parties jouées ici</span></div>${b.visit?`<div><b style="font-size:22px">${esc(fmtD(b.visit))}</b><span>dernière visite</span></div>`:''}${b.price?`<div><b style="font-size:22px">${esc(b.price)}</b><span>tarif</span></div>`:''}</div>
+  ${top.length?`<h3 style="font-size:19px;margin:16px 0 6px">Joué ici</h3><div class="chips">${top.map(([n,c])=>`<span class="chip">${esc(n)} · ${c}</span>`).join('')}</div>`:''}
+  ${b.notes?`<p style="white-space:pre-wrap">${esc(b.notes)}</p>`:''}
+  ${site?`<p><a href="${esc(site)}" target="_blank" rel="noopener">Site web du bar</a></p>`:''}
+  <div class="acts" style="margin-top:16px"><button class="btn red" data-act="playAt" data-loc="${esc(b.name)}">Noter une partie ici</button><button class="btn ghost" data-act="editBar" data-id="${esc(b.id)}">Modifier</button></div>`);
 }
 
 /* ---------- import / export ---------- */
@@ -471,11 +591,11 @@ function importForm(){
 }
 async function doImport(){
   let o;try{o=JSON.parse($('#iT').value)}catch(e){$('#iE').textContent='Ce texte n\'est pas une sauvegarde valide.';return}
-  const G=Array.isArray(o.games)?o.games.filter(x=>x&&x.id&&x.name):[],P=Array.isArray(o.plays)?o.plays.filter(x=>x&&x.id&&x.gameId):[];
-  if(!G.length&&!P.length){$('#iE').textContent='Aucun jeu ni partie trouvé dans ce texte.';return}
+  const G=Array.isArray(o.games)?o.games.filter(x=>x&&x.id&&x.name):[],P=Array.isArray(o.plays)?o.plays.filter(x=>x&&x.id&&x.gameId):[],B=Array.isArray(o.bars)?o.bars.filter(x=>x&&x.id&&x.name):[];
+  if(!G.length&&!P.length&&!B.length){$('#iE').textContent='Aucun jeu ni partie trouvé dans ce texte.';return}
   close();toast('Import en cours…');
-  for(const g of G)await put('games',g);for(const p of P)await put('plays',p);
-  toast(`${G.length} jeux et ${P.length} parties importés`);
+  for(const g of G)await put('games',g);for(const p of P)await put('plays',p);for(const x of B)await put('bars',x);
+  toast(`${G.length} jeux, ${P.length} parties et ${B.length} bars importés`);
 }
 
 
@@ -505,6 +625,8 @@ async function xlsx(btn){
     for(let r=1;r<=joueurs.length;r++){const c=wj['D'+(r+1)];if(c)c.z='0%'}
     add('Stats par jeu',parJeu,[28,9,15,15,16,16]);
     add('Parties par mois',parMois,[10,9]);
+    const bp=barPlays();
+    add('Bars',[...S.bars].sort((a,b)=>(b.rating||0)-(a.rating||0)).map(b=>({'Bar':b.name,'Ville':b.city||'','Adresse':b.address||'','Statut':b.status==='totry'?'À tester':'Visité','Note /5':b.rating||'','Choix de jeux /5':b.r1||'','Ambiance /5':b.r2||'','Boissons et snacks /5':b.r3||'','Rapport qualité-prix /5':b.r4||'','Tarif':b.price||'','Dernière visite':b.visit?parseD(b.visit):'','Parties jouées':(bp[b.name.trim().toLowerCase()]||[]).length,'Site web':b.url||'','Notes':b.notes||''})),[24,14,28,10,8,14,11,18,20,14,15,13,28,30]);
     for(const n of wb.SheetNames){const ws=wb.Sheets[n];for(const k in ws){if(k[0]!=='!'&&ws[k].t==='d')ws[k].z='dd/mm/yyyy'}}
     const out=X.write(wb,{bookType:'xlsx',type:'array',cellDates:true});
     const url=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const el=document.createElement('a');el.href=url;el.download='Ma ludotheque '+today()+'.xlsx';document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(url);el.remove()},5000);
@@ -524,6 +646,11 @@ document.addEventListener('click',async e=>{
   if(t.dataset.v)return go(t.dataset.v);
   if(t.dataset.f){filter=t.dataset.f;for(const b of document.querySelectorAll('#fSeg button'))b.setAttribute('aria-pressed',b===t);return render()}
   if(t.dataset.game)return gameDetail(t.dataset.game);
+  if(t.dataset.bar)return barDetail(t.dataset.bar);
+  if(t.dataset.t){tMax=+t.dataset.t;pickIdx=0;for(const x of document.querySelectorAll('#tOpts button'))x.setAttribute('aria-pressed',x===t);return suggest()}
+  if(t.dataset.src){src=t.dataset.src;pickIdx=0;for(const x of document.querySelectorAll('#srcOpts button'))x.setAttribute('aria-pressed',x===t);return suggest()}
+  if(t.dataset.bf){bFilter=t.dataset.bf;for(const x of document.querySelectorAll('#bSeg button'))x.setAttribute('aria-pressed',x===t);return renderBars()}
+  if(t.dataset.bk){const k=t.dataset.bk,v=+t.dataset.bv;draft[k]=draft[k]===v?0:v;for(const x of document.querySelectorAll(`[data-bk="${k}"]`))x.classList.toggle('on',+x.dataset.bv<=draft[k]);return}
   if(t.dataset.play)return playForm(S.plays.find(p=>p.id===t.dataset.play));
   if(t.dataset.r){draft.rating=draft.rating==+t.dataset.r?0:+t.dataset.r;document.querySelectorAll('#rate button').forEach(b=>b.classList.toggle('on',+b.dataset.r<=draft.rating));return}
   if(t.dataset.win){syncRows();const p=draft.players[+t.dataset.win];p.win=!p.win;return drawRows()}
@@ -531,7 +658,11 @@ document.addEventListener('click',async e=>{
   if(t.dataset.kp){syncRows();const e2=draft.players.findIndex(x=>!(x.name||'').trim());if(e2>=0)draft.players[e2].name=t.dataset.kp;else draft.players.push({name:t.dataset.kp,score:'',win:false});return drawRows()}
   const a=t.dataset.act;if(!a)return;
   if(a==='close')return close();
-  if(a==='add')return open(`<h2>Ajouter</h2><div class="choice"><button class="btn red" data-act="newPlay">Une partie</button><button class="btn" data-act="newGame">Un jeu</button></div>`);
+  if(a==='add')return open(`<h2>Ajouter</h2><div class="choice"><button class="btn red" data-act="newPlay">Une partie</button><button class="btn" data-act="newGame">Un jeu</button><button class="btn ghost" data-act="newBar">Un bar à jeux</button></div>`);
+  if(a==='newBar')return barForm();
+  if(a==='editBar')return barForm(S.bars.find(x=>x.id===t.dataset.id));
+  if(a==='playAt')return playForm(null,null,t.dataset.loc);
+  if(a==='pickNext'){pickIdx++;return suggest()}
   if(a==='newGame')return gameForm();
   if(a==='newPlay')return playForm();
   if(a==='editGame')return gameForm(gById(t.dataset.id));
@@ -548,19 +679,25 @@ document.addEventListener('click',async e=>{
     const p=S.plays.find(x=>x.id===t.dataset.id);close();await del('plays',p.id);
     return toast('Partie supprimée',()=>put('plays',{...p,rid:undefined}));
   }
-  if(a==='np-'){np=Math.max(1,np-1);$('#np').textContent=np;return}
-  if(a==='np+'){np=Math.min(12,np+1);$('#np').textContent=np;return}
-  if(a==='draw')return draw();
-  if(a==='export'){try{await navigator.clipboard.writeText(JSON.stringify({games:S.games,plays:S.plays}));toast('Données copiées')}catch(err){open(`<h2>Mes données</h2><p class="note">Sélectionne tout et copie ce texte.</p><textarea style="min-height:220px" readonly>${esc(JSON.stringify({games:S.games,plays:S.plays}))}</textarea>`)}return}
+  if(a==='np-'){np=Math.max(1,np-1);$('#np').textContent=np;pickIdx=0;return suggest()}
+  if(a==='np+'){np=Math.min(12,np+1);$('#np').textContent=np;pickIdx=0;return suggest()}
+  if(a==='delBar'){
+    if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmer la suppression';return}
+    const b=S.bars.find(x=>x.id===t.dataset.id);close();await del('bars',b.id);
+    return toast(b.name+' supprimé',()=>put('bars',{...b,rid:undefined}));
+  }
+  if(a==='export'){try{await navigator.clipboard.writeText(JSON.stringify({games:S.games,plays:S.plays,bars:S.bars}));toast('Données copiées')}catch(err){open(`<h2>Mes données</h2><p class="note">Sélectionne tout et copie ce texte.</p><textarea style="min-height:220px" readonly>${esc(JSON.stringify({games:S.games,plays:S.plays,bars:S.bars}))}</textarea>`)}return}
   if(a==='import')return importForm();
   if(a==='xlsx')return xlsx(t);
   if(a==='settings')return settingsForm();
   if(a==='syncNow'){if(!atOn())return settingsForm();return sync(true)}
   if(a==='unlink'){cfg.token='';saveLocal();close();setSync('off');return toast('Airtable débranché')}
 });
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fg')saveGame();else if(e.target.id==='fp')savePlay();else if(e.target.id==='fi')doImport();else if(e.target.id==='fs')saveSettings()});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fg')saveGame();else if(e.target.id==='fp')savePlay();else if(e.target.id==='fi')doImport();else if(e.target.id==='fs')saveSettings();else if(e.target.id==='fb')saveBar()});
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
 $('#sort').addEventListener('change',e=>{sortBy=e.target.value;render()});
+$('#bSort').addEventListener('change',e=>{bSort=e.target.value;renderBars()});
+$('#pNew').addEventListener('change',()=>{pickIdx=0;suggest()});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)close()});
 $('#tu').addEventListener('click',()=>{const f=undoFn;$('#toast').hidden=true;undoFn=null;if(f)f()});
