@@ -79,6 +79,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:start;margin:0}
 <input class="search" id="q" type="search" placeholder="Rechercher un jeu">
 <select id="sort" style="width:auto"><option value="name">A → Z</option><option value="plays">Plus joués</option><option value="recent">Joués récemment</option><option value="rating">Mieux notés</option></select>
 </div>
+<div class="opts scroll" id="catOpts" style="flex-wrap:nowrap;margin:-4px 0 14px;padding-bottom:4px"></div>
 <div class="grid" id="games"></div>
 </section>
 
@@ -125,7 +126,7 @@ label.l{font-weight:800;font-size:14px;display:block;margin-bottom:6px}
 <style>
 .opts{display:flex;flex-wrap:wrap;gap:8px}
 .opts button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:700;font-size:14px}
-.opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.opts button{flex:none}.opts button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .why{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}.why span{background:rgba(255,255,255,.22);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}
 .sugg{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px;width:100%;text-align:start}
 .sugg .mini{width:44px;height:44px;font-size:16px}.sugg h3{font-size:16px}.sugg .fit{margin-left:auto;font-weight:800;font-size:13px;color:var(--win);flex:none}
@@ -141,6 +142,7 @@ label.l{font-weight:800;font-size:14px;display:block;margin-bottom:6px}
 <div><label class="l">Temps disponible</label><div class="opts" id="tOpts">
 <button data-t="0" aria-pressed="true">Peu importe</button><button data-t="30" aria-pressed="false">30 min</button><button data-t="45" aria-pressed="false">45 min</button><button data-t="60" aria-pressed="false">1 h</button><button data-t="90" aria-pressed="false">1 h 30</button><button data-t="120" aria-pressed="false">2 h</button><button data-t="180" aria-pressed="false">3 h et +</button></div></div>
 <div><label class="l">Chercher dans</label><div class="opts" id="srcOpts"><button data-src="owned" aria-pressed="true">Ma collection</button><button data-src="all" aria-pressed="false">Collection + joués ailleurs</button></div></div>
+<div id="pCatBox"><label class="l">Type de jeu</label><div class="opts" id="pCatOpts"></div></div>
 <label class="check"><input type="checkbox" id="pNew"> Favoriser les jeux jamais joués</label>
 </div>
 <div id="pickRes"></div>
@@ -210,7 +212,7 @@ nav button{font-size:11.5px}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const S={games:[],plays:[],bars:[]};
-let tMax=0,src='owned',pickIdx=0,bFilter='all',bSort='note',view='coll',filter='owned',q='',sortBy='name',np=4,draft=null,undoFn=null,tT=0;
+let catF='',pCat='',tMax=0,src='owned',pickIdx=0,bFilter='all',bSort='note',view='coll',filter='owned',q='',sortBy='name',np=4,draft=null,undoFn=null,tT=0;
 const COLS=['#e5483b','#2f5bd3','#e0900f','#1d8048','#8a43c7','#d4517a','#138a8a','#6b4f3a','#3d4a5c'];
 const col=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return COLS[h%COLS.length]};
 const ini=s=>String(s).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
@@ -259,8 +261,8 @@ const ST={owned:'Collection',wish:'Envie',other:'Joué ailleurs'},STr={Collectio
 const nn=v=>v===''||v==null?null:v;
 const bFields=b=>({'Nom':b.name,'Ville':b.city||'','Adresse':b.address||'','Statut':b.status==='totry'?'À tester':'Visité','Note':b.rating||null,'Choix de jeux':b.r1||null,'Ambiance':b.r2||null,'Boissons et snacks':b.r3||null,'Rapport qualité-prix':b.r4||null,'Tarif':b.price||'','Dernière visite':b.visit||null,'Site web':b.url||null,'Notes':b.notes||'','ID appli':b.id});
 const bFrom=r=>{const f=r.fields;return {id:f['ID appli']||r.id,rid:r.id,name:f['Nom']||'(sans nom)',city:f['Ville']||'',address:f['Adresse']||'',status:f['Statut']==='À tester'?'totry':'visited',rating:f['Note']||0,r1:f['Choix de jeux']||0,r2:f['Ambiance']||0,r3:f['Boissons et snacks']||0,r4:f['Rapport qualité-prix']||0,price:f['Tarif']||'',visit:f['Dernière visite']||'',url:f['Site web']||'',notes:f['Notes']||'',created:Date.parse(r.createdTime)||0}};
-const gFields=g=>({'Nom':g.name,'Statut':ST[g.status]||'Collection','Joueurs min':nn(g.minP),'Joueurs max':nn(g.maxP),'Durée (min)':nn(g.duration),'Note':g.rating||null,'Prix':nn(g.price),'Notes':g.notes||'','ID appli':g.id});
-const gFrom=r=>{const f=r.fields;return {id:f['ID appli']||r.id,rid:r.id,name:f['Nom']||'(sans nom)',status:STr[f['Statut']]||'owned',minP:f['Joueurs min']??null,maxP:f['Joueurs max']??null,duration:f['Durée (min)']??null,rating:f['Note']||0,price:f['Prix']??null,notes:f['Notes']||'',imgAtt:((f['Image']||[])[0]||{}).id||'',imgUrl:(()=>{const a=(f['Image']||[])[0];return a?((a.thumbnails&&a.thumbnails.large&&a.thumbnails.large.url)||a.url):''})(),created:Date.parse(r.createdTime)||0}};
+const gFields=g=>({...(g.cats!==undefined?{'Catégories':g.cats}:{}),'Nom':g.name,'Statut':ST[g.status]||'Collection','Joueurs min':nn(g.minP),'Joueurs max':nn(g.maxP),'Durée (min)':nn(g.duration),'Note':g.rating||null,'Prix':nn(g.price),'Notes':g.notes||'','ID appli':g.id});
+const gFrom=r=>{const f=r.fields;return {id:f['ID appli']||r.id,rid:r.id,name:f['Nom']||'(sans nom)',status:STr[f['Statut']]||'owned',minP:f['Joueurs min']??null,maxP:f['Joueurs max']??null,duration:f['Durée (min)']??null,rating:f['Note']||0,price:f['Prix']??null,notes:f['Notes']||'',cats:Array.isArray(f['Catégories'])?f['Catégories']:[],imgAtt:((f['Image']||[])[0]||{}).id||'',imgUrl:(()=>{const a=(f['Image']||[])[0];return a?((a.thumbnails&&a.thumbnails.large&&a.thumbnails.large.url)||a.url):''})(),created:Date.parse(r.createdTime)||0}};
 const pFields=p=>{const g=gById(p.gameId),pl=p.players||[];return {'Partie':(g?g.name:'?')+' · '+(p.date?fmtD(p.date):''),'Jeu':g&&g.rid?[g.rid]:[],'Date':p.date||null,'Durée (min)':nn(p.duration),'Lieu':p.location||'','Joueurs':pl.map(x=>(x.win?'★ ':'')+x.name+(x.score!==''&&x.score!=null?' : '+x.score:'')).join('\n'),'Gagnant(s)':pl.filter(x=>x.win).map(x=>x.name).join(', '),'Notes':p.notes||'','Données':JSON.stringify(pl),'ID appli':p.id}};
 const pFrom=(r,gmap)=>{const f=r.fields;let pl=[];try{pl=JSON.parse(f['Données']||'[]')}catch(e){}if(!Array.isArray(pl))pl=[];const g=(f['Jeu']||[])[0];return {id:f['ID appli']||r.id,rid:r.id,gameId:gmap[g]||'',date:f['Date']||'',duration:f['Durée (min)']??null,location:f['Lieu']||'',players:pl,notes:f['Notes']||'',created:Date.parse(r.createdTime)||0}};
 let syncing=false,again=false,syncT=0,syncState='off',syncMsg='';
@@ -295,6 +297,7 @@ async function sync(force){
   if(!atOn())return setSync('off');
   if(syncing){again=true;return}
   const dirty=pendingDel.length||S.games.some(x=>x._dirty)||S.plays.some(x=>x._dirty)||S.bars.some(x=>x._dirty);
+  if((cfg.v||0)<2){force=true;cfg.v=2}
   if(!force&&!dirty&&cfg.last&&Date.now()-cfg.last<15*60000)return setSync('ok');
   syncing=true;setSync('busy');
   try{
@@ -369,6 +372,11 @@ async function saveSettings(){
   saveLocal();close();toast('Airtable branché');sync(true);
 }
 
+/* ---------- catégories ---------- */
+const CATS=['Ambiance','Rôles cachés','Bluff & déduction','Cartes','Plis','Stop ou encore','Quiz & culture','Mots','Pose de tuiles','Familial','Stratégie','Coopératif','Dés','Rapidité','Gestion','Enquête','Duo'];
+const usedCats=L=>{const c={};for(const g of L)for(const x of g.cats||[])c[x]=(c[x]||0)+1;return Object.keys(c).sort((a,b)=>c[b]-c[a]||a.localeCompare(b,'fr'))};
+const allCats=()=>[...new Set([...CATS,...usedCats(S.games)])];
+const catBtns=(list,cur,attr,allLabel)=>`<button type="button" data-${attr}="" aria-pressed="${!cur}">${allLabel}</button>`+list.map(c=>`<button type="button" data-${attr}="${esc(c)}" aria-pressed="${c===cur}">${esc(c)}</button>`).join('');
 /* ---------- calculs ---------- */
 const countBy=()=>{const c={};for(const p of S.plays)c[p.gameId]=(c[p.gameId]||0)+1;return c};
 const lastBy=()=>{const c={};for(const p of S.plays)if(!c[p.gameId]||p.date>c[p.gameId])c[p.gameId]=p.date;return c};
@@ -392,7 +400,10 @@ function render(){
 }
 function renderColl(cnt){
   const last=lastBy();
-  let L=S.games.filter(g=>filter==='all'||g.status===filter).filter(g=>!q||g.name.toLowerCase().includes(q));
+  const base=S.games.filter(g=>filter==='all'||g.status===filter),uc=usedCats(base);
+  if(catF&&!uc.includes(catF))catF='';
+  $('#catOpts').innerHTML=uc.length?catBtns(uc,catF,'catf','Toutes'):'';
+  let L=base.filter(g=>!q||g.name.toLowerCase().includes(q)).filter(g=>!catF||(g.cats||[]).includes(catF));
   const by={name:(a,b)=>a.name.localeCompare(b.name,'fr'),plays:(a,b)=>(cnt[b.id]||0)-(cnt[a.id]||0),recent:(a,b)=>(last[b.id]||'').localeCompare(last[a.id]||''),rating:(a,b)=>(b.rating||0)-(a.rating||0)};
   L.sort(by[sortBy]);
   const el=$('#games');
@@ -423,6 +434,19 @@ function renderPlays(){
     }).join('');
   }).join('');
 }
+function catRows(cnt){
+  const m={};
+  for(const g of S.games)for(const c of g.cats||[]){const r=m[c]=m[c]||{c,games:0,owned:0,plays:0,mins:0,rs:0,rn:0};r.games++;if(g.status==='owned')r.owned++;if(g.rating){r.rs+=g.rating;r.rn++}}
+  for(const p of S.plays){const g=gById(p.gameId);if(!g)continue;for(const c of g.cats||[]){m[c].plays++;m[c].mins+=(+p.duration||0)}}
+  return Object.values(m).sort((a,b)=>b.plays-a.plays||b.games-a.games);
+}
+function catStats(cnt){
+  const R=catRows(cnt);
+  if(!R.length)return '<div class="panel2"><h2>Par catégorie</h2><p class="note">Ajoute des catégories à tes jeux pour voir ce que tu joues le plus.</p></div>';
+  const mx=Math.max(1,...R.map(r=>r.plays)),top=R[0].plays?R[0]:null;
+  return `<div class="panel2"><h2>Par catégorie</h2>${top?`<p style="margin:-4px 0 10px">Ta catégorie la plus jouée : <b>${esc(top.c)}</b> (${top.plays} partie${top.plays>1?'s':''}).</p>`:''}
+  ${R.map(r=>`<div class="row"><span class="nm">${esc(r.c)}</span><div class="tr"><i style="width:${r.plays/mx*100}%"></i></div><b>${r.plays}</b></div><div class="meta" style="margin:-6px 0 8px">${r.games} jeu${r.games>1?'x':''}${r.owned?' dont '+r.owned+' possédé'+(r.owned>1?'s':''):''}${r.mins?' · '+fmtMin(r.mins)+' de jeu':''}${r.rn?' · note moyenne '+(r.rs/r.rn).toFixed(1).replace('.',',')+'/5':''}</div>`).join('')}</div>`;
+}
 function renderStats(cnt){
   setTimeout(syncInfo,0);
   const el=$('#stats');
@@ -443,6 +467,7 @@ function renderStats(cnt){
   <div class="big"><div><b>${S.plays.length}</b><span>parties au total</span></div><div><b>${thisYear}</b><span>parties en ${y}</span></div><div><b>${played}</b><span>jeux différents joués</span></div><div><b>${Math.round(mins/60)}</b><span>heures de jeu</span></div></div>
   <div class="panel2"><h2>Parties par mois</h2><div class="cols">${months.map(m=>`<div><em>${m.n||''}</em><i style="height:${m.n/mMax*100}%"></i><span>${esc(m.l)}</span></div>`).join('')}</div></div>
   <div class="panel2"><h2>Jeux les plus joués</h2>${top.length?top.map(x=>`<div class="row"><span class="nm">${esc(x.g.name)}</span><div class="tr"><i style="width:${x.n/tMax*100}%"></i></div><b>${x.n}</b></div>`).join(''):'<p class="note">Enregistre des parties pour voir ce classement.</p>'}</div>
+  ${catStats(cnt)}
   <div class="panel2"><h2>Joueurs</h2>${pl.length?`<table><thead><tr><th>Joueur</th><th class="n">Parties</th><th class="n">Victoires</th><th class="n">Taux</th></tr></thead><tbody>${pl.map(p=>`<tr><td>${esc(p.name)}</td><td class="n">${p.plays}</td><td class="n">${p.wins}</td><td class="n"><b>${Math.round(p.wins/p.plays*100)} %</b></td></tr>`).join('')}</tbody></table>`:'<p class="note">Ajoute des joueurs à tes parties pour suivre les victoires.</p>'}</div>
   <div class="panel2"><h2>Coût par partie</h2>${cost.length?cost.map(x=>`<div class="row"><span class="nm">${esc(x.g.name)}</span><span class="meta">${x.n} partie${x.n>1?'s':''}</span><b>${eur(x.c)}</b></div>`).join(''):'<p class="note">Renseigne le prix d\'achat de tes jeux pour voir ce qu\'ils te coûtent par partie.</p>'}</div>
   <div class="panel2"><h2>Jamais joués (${shame.length})</h2>${shame.length?`<div class="chips">${shame.map(g=>`<button class="chip" style="border:0;min-height:36px" data-game="${esc(g.id)}">${esc(g.name)}</button>`).join('')}</div>`:'<p class="note">Tous tes jeux ont été joués au moins une fois. Bravo.</p>'}</div>
@@ -459,7 +484,7 @@ function toast(msg,undo){
 }
 function gameForm(g){
   g=g||{status:filter==='wish'?'wish':'owned',rating:0};
-  draft={kind:'game',id:g.id,rating:g.rating||0,created:g.created,img:undefined};
+  draft={kind:'game',id:g.id,rating:g.rating||0,created:g.created,img:undefined,cats:[...(g.cats||[])]};
   const cur=imgSrc(g);
   open(`<h2>${g.id?'Modifier le jeu':'Nouveau jeu'}</h2><form class="f" id="fg">
   <div class="imgpick"><div class="mini" id="gPrev" style="background:${col(g.name||'?')}">${cur?`<img src="${esc(cur)}" alt="">`:(g.name?esc(ini(g.name)):'?')}</div><div class="acts"><label class="btn ghost" for="gImg" style="display:inline-flex;align-items:center;cursor:pointer">${cur?'Changer l\'image':'Ajouter une image'}</label><button type="button" class="btn ghost" data-act="imgClear"${cur?'':' hidden'}>Retirer</button><input type="file" id="gImg" accept="image/*" hidden></div></div>
@@ -468,13 +493,15 @@ function gameForm(g){
   <div class="two"><div><label class="l" for="gMin">Joueurs min</label><input id="gMin" type="number" inputmode="numeric" min="1" value="${esc(g.minP)}"></div><div><label class="l" for="gMax">Joueurs max</label><input id="gMax" type="number" inputmode="numeric" min="1" value="${esc(g.maxP)}"></div></div>
   <div class="two"><div><label class="l" for="gD">Durée (min)</label><input id="gD" type="number" inputmode="numeric" min="0" value="${esc(g.duration)}"></div><div><label class="l" for="gP">Prix d'achat (€)</label><input id="gP" inputmode="decimal" value="${esc(g.price)}"></div></div>
   <div><label class="l">Ma note</label><div class="rate" id="rate">${[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" class="${i<=draft.rating?'on':''}" aria-label="${i} sur 5">★</button>`).join('')}</div></div>
+  <div><label class="l">Catégories</label><div class="opts" id="gCats">${catChips()}</div><div style="display:flex;gap:8px;margin-top:8px"><input id="gCatNew" placeholder="Autre catégorie" autocomplete="off"><button type="button" class="btn ghost" data-act="addCat" style="flex:none">Ajouter</button></div></div>
   <div><label class="l" for="gNo">Notes</label><textarea id="gNo">${esc(g.notes)}</textarea></div>
   <div class="acts"><button class="btn red" type="submit">Enregistrer</button>${g.id?`<button class="btn danger" type="button" data-act="delGame" data-id="${esc(g.id)}">Supprimer</button>`:''}</div></form>`);
 }
+const catChips=()=>[...new Set([...allCats(),...draft.cats])].map(c=>`<button type="button" data-gcat="${esc(c)}" aria-pressed="${draft.cats.includes(c)}">${esc(c)}</button>`).join('');
 function saveGame(){
   const name=$('#gN').value.trim();if(!name)return;
   const prev=draft.id?gById(draft.id):null,{_dirty,...base}=prev||{};
-  const o={...base,id:draft.id||nid(),name,status:$('#gS').value,minP:num($('#gMin').value),maxP:num($('#gMax').value),duration:num($('#gD').value),price:num($('#gP').value),rating:draft.rating,notes:$('#gNo').value.trim(),created:draft.created||Date.now()};
+  const o={...base,id:draft.id||nid(),name,status:$('#gS').value,minP:num($('#gMin').value),maxP:num($('#gMax').value),duration:num($('#gD').value),price:num($('#gP').value),rating:draft.rating,cats:draft.cats,notes:$('#gNo').value.trim(),created:draft.created||Date.now()};
   if(draft.img){if(!setImg(o.id,{a:'local',d:draft.img}))toast("Mémoire du téléphone pleine pour les images");o._img='set'}
   else if(draft.img===null){delImg(o.id);o._img='clear';o.imgUrl='';o.imgAtt=''}
   close();put('games',o);toast(name+' enregistré');
@@ -491,6 +518,7 @@ function gameDetail(id){
   ${g.rating?`<div class="stars" style="font-size:22px">${stars(g.rating)}</div>`:''}
   <div class="big" style="margin-top:12px"><div><b>${P.length}</b><span>parties</span></div><div><b style="font-size:22px">${P[0]?esc(fmtD(P[0].date)):'—'}</b><span>dernière partie</span></div>${best?`<div><b>${esc(best.s)}</b><span>record (${esc(best.n)})</span></div>`:''}${pr?`<div><b style="font-size:24px">${esc(eur(pr/Math.max(1,P.length)))}</b><span>par partie</span></div>`:''}</div>
   ${Object.keys(pm).length?`<h3 style="font-size:19px;margin:16px 0 6px">Victoires</h3><table><tbody>${Object.values(pm).sort((a,b)=>b.w-a.w||b.p-a.p).map(x=>`<tr><td>${esc(x.name)}</td><td class="n">${x.w} / ${x.p}</td></tr>`).join('')}</tbody></table>`:''}
+  ${(g.cats||[]).length?`<div class="chips" style="margin-top:12px">${g.cats.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}
   ${g.notes?`<p style="white-space:pre-wrap">${esc(g.notes)}</p>`:''}
   <div class="acts" style="margin-top:16px"><button class="btn red" data-act="playFor" data-id="${esc(g.id)}">Nouvelle partie</button><button class="btn ghost" data-act="editGame" data-id="${esc(g.id)}">Modifier</button></div>`);
 }
@@ -567,7 +595,10 @@ const plLabel=g=>g.minP?(g.maxP&&g.maxP!=g.minP?g.minP+'–'+g.maxP:g.minP)+' j'
 function suggest(){
   const el=$('#pickRes');if(!el)return;
   const cnt=countBy(),last=lastBy(),fresh=$('#pNew').checked;
-  const pool=S.games.filter(g=>src==='all'?g.status!=='wish':g.status==='owned');
+  const pool0=S.games.filter(g=>src==='all'?g.status!=='wish':g.status==='owned'),pc=usedCats(pool0);
+  if(pCat&&!pc.includes(pCat))pCat='';
+  $('#pCatBox').hidden=!pc.length;$('#pCatOpts').innerHTML=catBtns(pc,pCat,'pcat','Peu importe');
+  const pool=pool0.filter(g=>!pCat||(g.cats||[]).includes(pCat));
   const R=[];
   for(const g of pool){
     const pOk=(!g.minP||g.minP<=np)&&(!g.maxP||g.maxP>=np);
@@ -673,7 +704,7 @@ async function xlsx(btn){
   try{
     await loadX();const X=window.XLSX,cnt=countBy(),last=lastBy();
     const stat={owned:'Collection',wish:'Envie',other:'Joué ailleurs'};
-    const jeux=[...S.games].sort((a,b)=>a.name.localeCompare(b.name,'fr')).map(g=>{const n=cnt[g.id]||0,p=num(g.price);return {'Jeu':g.name,'Statut':stat[g.status]||'','Joueurs min':g.minP??'','Joueurs max':g.maxP??'','Durée (min)':g.duration??'','Note /5':g.rating||'','Prix (€)':p??'','Parties':n,'Dernière partie':last[g.id]?parseD(last[g.id]):'','Coût par partie (€)':p?Math.round(p/Math.max(1,n)*100)/100:'','Notes':g.notes||''}});
+    const jeux=[...S.games].sort((a,b)=>a.name.localeCompare(b.name,'fr')).map(g=>{const n=cnt[g.id]||0,p=num(g.price);return {'Jeu':g.name,'Catégories':(g.cats||[]).join(', '),'Statut':stat[g.status]||'','Joueurs min':g.minP??'','Joueurs max':g.maxP??'','Durée (min)':g.duration??'','Note /5':g.rating||'','Prix (€)':p??'','Parties':n,'Dernière partie':last[g.id]?parseD(last[g.id]):'','Coût par partie (€)':p?Math.round(p/Math.max(1,n)*100)/100:'','Notes':g.notes||''}});
     const parties=[...S.plays].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(p=>{const w=(p.players||[]).filter(x=>x.win).map(x=>x.name);return {'Date':p.date?parseD(p.date):'','Jeu':(gById(p.gameId)||{}).name||'','Durée (min)':p.duration??'','Lieu':p.location||'','Nb joueurs':(p.players||[]).length,'Gagnant(s)':w.join(', '),'Joueurs et scores':(p.players||[]).map(x=>x.name+(x.score!==''&&x.score!=null?' ('+x.score+')':'')).join(', '),'Notes':p.notes||''}});
     const detail=[];for(const p of S.plays)for(const x of p.players||[])detail.push({'Date':p.date?parseD(p.date):'','Jeu':(gById(p.gameId)||{}).name||'','Joueur':x.name,'Score':x.score===''?'':x.score,'Gagnant':x.win?'Oui':'Non'});
     const joueurs=players().map(p=>({'Joueur':p.name,'Parties':p.plays,'Victoires':p.wins,'Taux de victoire':p.plays?p.wins/p.plays:0}));
@@ -685,12 +716,13 @@ async function xlsx(btn){
     const wb=X.utils.book_new();
     const add=(name,rows,widths,aoa)=>{const ws=aoa?X.utils.aoa_to_sheet(rows,{cellDates:true}):X.utils.json_to_sheet(rows.length?rows:[{}],{cellDates:true});ws['!cols']=widths.map(w=>({wch:w}));X.utils.book_append_sheet(wb,ws,name);return ws};
     add('Résumé',resume,[26,14],true);
-    add('Jeux',jeux,[28,14,11,11,11,8,9,8,15,18,30]);
+    add('Jeux',jeux,[28,30,14,11,11,11,8,9,8,15,18,30]);
     add('Parties',parties,[12,26,11,16,10,20,44,30]);
     add('Scores détaillés',detail,[12,26,18,9,9]);
     const wj=add('Joueurs',joueurs,[18,9,10,16]);
     for(let r=1;r<=joueurs.length;r++){const c=wj['D'+(r+1)];if(c)c.z='0%'}
     add('Stats par jeu',parJeu,[28,9,15,15,16,16]);
+    add('Stats par catégorie',catRows(cnt).map(r=>({'Catégorie':r.c,'Jeux':r.games,'Jeux possédés':r.owned,'Parties':r.plays,'Temps de jeu (h)':Math.round(r.mins/6)/10,'Note moyenne /5':r.rn?Math.round(r.rs/r.rn*10)/10:''})),[22,8,14,9,16,16]);
     add('Parties par mois',parMois,[10,9]);
     const bp=barPlays();
     add('Bars',[...S.bars].sort((a,b)=>(b.rating||0)-(a.rating||0)).map(b=>({'Bar':b.name,'Ville':b.city||'','Adresse':b.address||'','Statut':b.status==='totry'?'À tester':'Visité','Note /5':b.rating||'','Choix de jeux /5':b.r1||'','Ambiance /5':b.r2||'','Boissons et snacks /5':b.r3||'','Rapport qualité-prix /5':b.r4||'','Tarif':b.price||'','Dernière visite':b.visit?parseD(b.visit):'','Parties jouées':(bp[b.name.trim().toLowerCase()]||[]).length,'Site web':b.url||'','Notes':b.notes||''})),[24,14,28,10,8,14,11,18,20,14,15,13,28,30]);
@@ -718,6 +750,9 @@ document.addEventListener('click',async e=>{
   if(t.dataset.t){tMax=+t.dataset.t;pickIdx=0;for(const x of document.querySelectorAll('#tOpts button'))x.setAttribute('aria-pressed',x===t);return suggest()}
   if(t.dataset.src){src=t.dataset.src;pickIdx=0;for(const x of document.querySelectorAll('#srcOpts button'))x.setAttribute('aria-pressed',x===t);return suggest()}
   if(t.dataset.bf){bFilter=t.dataset.bf;for(const x of document.querySelectorAll('#bSeg button'))x.setAttribute('aria-pressed',x===t);return renderBars()}
+  if(t.dataset.catf!==undefined){catF=t.dataset.catf;return render()}
+  if(t.dataset.pcat!==undefined){pCat=t.dataset.pcat;pickIdx=0;return suggest()}
+  if(t.dataset.gcat!==undefined&&draft&&draft.kind==='game'){const c=t.dataset.gcat,i=draft.cats.indexOf(c);if(i>=0)draft.cats.splice(i,1);else draft.cats.push(c);t.setAttribute('aria-pressed',i<0);return}
   if(t.dataset.bk){const k=t.dataset.bk,v=+t.dataset.bv;draft[k]=draft[k]===v?0:v;for(const x of document.querySelectorAll(`[data-bk="${k}"]`))x.classList.toggle('on',+x.dataset.bv<=draft[k]);return}
   if(t.dataset.play)return playForm(S.plays.find(p=>p.id===t.dataset.play));
   if(t.dataset.r){draft.rating=draft.rating==+t.dataset.r?0:+t.dataset.r;document.querySelectorAll('#rate button').forEach(b=>b.classList.toggle('on',+b.dataset.r<=draft.rating));return}
@@ -728,6 +763,7 @@ document.addEventListener('click',async e=>{
   if(a==='close')return close();
   if(a==='add')return open(`<h2>Ajouter</h2><div class="choice"><button class="btn red" data-act="newPlay">Une partie</button><button class="btn" data-act="newGame">Un jeu</button><button class="btn ghost" data-act="newBar">Un bar à jeux</button></div>`);
   if(a==='newBar')return barForm();
+  if(a==='addCat'){const v=$('#gCatNew').value.trim();if(!v)return;const ex=allCats().find(c=>c.toLowerCase()===v.toLowerCase())||v;if(!draft.cats.includes(ex))draft.cats.push(ex);$('#gCatNew').value='';$('#gCats').innerHTML=catChips();return}
   if(a==='imgClear'){draft.img=null;$('#gPrev').textContent=ini($('#gN').value||'?');t.hidden=true;return}
   if(a==='editBar')return barForm(S.bars.find(x=>x.id===t.dataset.id));
   if(a==='playAt')return playForm(null,null,t.dataset.loc);
