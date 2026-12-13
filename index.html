@@ -1,0 +1,554 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17423f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ludothèque">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Ma ludothèque</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f2,#16141a);--card:light-dark(#fff,#221f28);--ink:light-dark(#1d1a22,#f3efe8);--mute:light-dark(#6d6773,#a8a2ae);--line:light-dark(#e8e2d8,#36313d);--red:#e5483b;--redk:#b8302a;--blue:light-dark(#2f5bd3,#86a2ff);--sun:#ffc933;--win:light-dark(#1d8048,#62d79a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Fredoka,system-ui,sans-serif;line-height:1.05;margin:0;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.scroll{overflow-x:auto}.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:radial-gradient(120% 90% at 20% 0%,#24605b,#143936 70%);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 0 0;position:relative;overflow:hidden}
+header::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0 2px,transparent 2px 9px);pointer-events:none}
+header .wrap{position:relative}
+header h1{font-size:clamp(32px,8vw,48px);font-weight:700;max-width:calc(100% - clamp(96px,30vw,210px))}
+.deco{position:absolute;right:8px;top:-8px;width:clamp(96px,30vw,210px);pointer-events:none}
+.kpis{display:flex;gap:22px;margin-top:16px;flex-wrap:wrap}
+.kpis b{display:block;font:700 30px/1 Fredoka,sans-serif}.kpis span{font-size:13px;opacity:.85}
+#status{font-size:13px;margin-top:6px;background:none;border:0;color:#fff;padding:6px 0;text-align:start;display:flex;gap:8px;align-items:center;min-height:36px}#status i{width:9px;height:9px;border-radius:50%;background:#aaa;flex:none}#status[data-s=ok] i{background:#62d79a}#status[data-s=busy] i{background:#ffc933}#status[data-s=err] i{background:#ff6b5e}
+.track{display:flex;gap:5px;padding:14px 0 16px 16px;overflow:hidden}
+.track i{flex:none;width:30px;height:30px;border-radius:7px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);display:grid;place-items:center}
+.track i:nth-child(5n+1){background:#e5483b}.track i:nth-child(5n+2){background:#f6f1e6}.track i:nth-child(5n+3){background:#ffc933}.track i:nth-child(5n+4){background:#f6f1e6}.track i:nth-child(5n){background:#3d6fe0}
+.track i:first-child{width:auto;padding:0 10px;font:700 12px Fredoka,sans-serif;color:#fff;letter-spacing:.02em}
+</style>
+<header><div class="wrap">
+<svg class="deco" viewBox="0 0 220 150" aria-hidden="true">
+<g transform="rotate(-14 150 60)"><rect x="104" y="18" width="62" height="88" rx="8" fill="#3d6fe0" stroke="#fff" stroke-width="3"/><rect x="112" y="26" width="46" height="72" rx="5" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"/></g>
+<g transform="rotate(6 170 60)"><rect x="132" y="12" width="62" height="88" rx="8" fill="#e5483b" stroke="#fff" stroke-width="3"/><path d="M163 36l9 20-9 20-9-20z" fill="rgba(255,255,255,.85)"/></g>
+<g transform="rotate(-18 60 95)"><rect x="28" y="62" width="58" height="58" rx="12" fill="#f6f1e6" stroke="rgba(0,0,0,.15)" stroke-width="2"/><g fill="#1d1a22"><circle cx="43" cy="77" r="5"/><circle cx="57" cy="91" r="5"/><circle cx="71" cy="105" r="5"/></g></g>
+<g transform="rotate(12 110 115)"><rect x="86" y="90" width="48" height="48" rx="10" fill="#ffc933" stroke="rgba(0,0,0,.15)" stroke-width="2"/><g fill="#1d1a22"><circle cx="99" cy="103" r="4.5"/><circle cx="121" cy="103" r="4.5"/><circle cx="99" cy="125" r="4.5"/><circle cx="121" cy="125" r="4.5"/></g></g>
+</svg>
+<h1>Ma ludothèque</h1>
+<div class="kpis"><div><b id="kG">0</b><span>jeux possédés</span></div><div><b id="kP">0</b><span>parties</span></div><div><b id="kH">0</b><span>h-index</span></div></div>
+<button id="status" data-act="settings" data-s="off"><i></i><span id="stt">Données sur ce téléphone</span></button>
+</div>
+<div class="track" aria-hidden="true"><i>DÉPART</i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i><svg width="18" height="22" viewBox="0 0 18 22"><circle cx="9" cy="5" r="4.5" fill="#1d1a22"/><path d="M3 22c0-6 2-10 6-12 4 2 6 6 6 12z" fill="#1d1a22"/></svg></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</header>
+
+<style>
+main{padding-top:18px}.view[hidden]{display:none}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;padding:8px 14px;border-radius:999px;font-weight:700;font-size:14px;min-height:40px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
+.search{flex:1 1 180px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.game{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0;text-align:start;overflow:hidden;display:flex;flex-direction:column}
+.tile{aspect-ratio:4/3;display:grid;place-items:center;color:#fff;font:700 34px Fredoka,sans-serif;position:relative}
+.tile .n{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.28);font:700 12px "Nunito Sans";padding:3px 8px;border-radius:999px}
+.game .t{padding:10px 12px 12px}.game h3{font-size:17px;margin-bottom:4px;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--mute)}.stars{color:var(--sun);letter-spacing:1px}
+.empty{text-align:center;padding:40px 16px;color:var(--mute)}.empty h2{color:var(--ink);font-size:24px;margin-bottom:8px}
+.btn{border:0;border-radius:12px;padding:11px 18px;font-weight:800;min-height:44px;background:var(--ink);color:var(--bg)}
+.btn.red{background:var(--red);color:#fff}.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}.btn.danger{background:none;color:var(--red);border:1px solid var(--red)}
+</style>
+<main class="wrap">
+<section class="view" id="v-coll">
+<div class="bar">
+<div class="seg" id="fSeg"><button data-f="owned" aria-pressed="true">Possédés</button><button data-f="wish" aria-pressed="false">Envies</button><button data-f="all" aria-pressed="false">Tous</button></div>
+<input class="search" id="q" type="search" placeholder="Rechercher un jeu">
+<select id="sort" style="width:auto"><option value="name">A → Z</option><option value="plays">Plus joués</option><option value="recent">Joués récemment</option><option value="rating">Mieux notés</option></select>
+</div>
+<div class="grid" id="games"></div>
+</section>
+
+<style>
+.month{font:600 20px Fredoka,sans-serif;margin:22px 0 10px}.month small{font:600 14px "Nunito Sans";color:var(--mute);margin-left:6px}
+.play{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;width:100%;text-align:start}
+.mini{width:52px;height:52px;flex:none;border-radius:12px;display:grid;place-items:center;color:#fff;font:700 18px Fredoka,sans-serif}
+.play h3{font-size:17px}.ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:13px;padding:3px 10px;border-radius:999px;background:light-dark(#f1ece4,#2e2a35)}
+.chip.w{background:var(--sun);color:#1d1a22;font-weight:800}
+</style>
+<section class="view" id="v-plays" hidden><div id="plays"></div></section>
+
+<style>
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:8px}
+.big div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.big b{display:block;font:700 34px/1 Fredoka,sans-serif}.big span{font-size:13px;color:var(--mute)}
+.panel2{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+.panel2 h2{font-size:22px;margin-bottom:12px}
+.cols{display:flex;align-items:flex-end;gap:4px;height:140px}
+.cols div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.cols i{display:block;width:100%;background:var(--blue);border-radius:6px 6px 2px 2px;min-height:2px}
+.cols span{font-size:11px;color:var(--mute)}.cols em{font-style:normal;font-size:11px;font-weight:800}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.row .tr{background:light-dark(#f1ece4,#2e2a35);border-radius:6px;height:14px}.row .tr i{display:block;height:100%;border-radius:6px;background:var(--red)}
+.row b{font-weight:800}.row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--mute);font-weight:700}
+td.n,th.n{text-align:end}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+textarea{min-height:110px;font-size:14px}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<section class="view" id="v-stats" hidden><div id="stats"></div></section>
+
+<style>
+.pick{display:grid;gap:14px;max-width:520px}
+.stepper{display:flex;align-items:center;gap:12px}.stepper button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;font-weight:800}
+.stepper b{font:700 32px Fredoka,sans-serif;min-width:2ch;text-align:center}
+.result{border-radius:20px;color:#fff;padding:28px 20px;text-align:center}
+.result h2{font-size:clamp(30px,8vw,44px);font-weight:700;overflow-wrap:anywhere}
+label.l{font-weight:800;font-size:14px;display:block;margin-bottom:6px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}.check input{width:22px;min-height:22px;height:22px}
+</style>
+<section class="view" id="v-pick" hidden>
+<div class="pick">
+<h2 style="font-size:28px">À quoi on joue ?</h2>
+<div><label class="l">Nombre de joueurs</label><div class="stepper"><button data-act="np-" aria-label="Moins">−</button><b id="np">4</b><button data-act="np+" aria-label="Plus">+</button></div></div>
+<div><label class="l" for="pDur">Durée max</label><select id="pDur"><option value="0">Peu importe</option><option value="30">30 min</option><option value="60">1 h</option><option value="90">1 h 30</option><option value="120">2 h</option></select></div>
+<label class="check"><input type="checkbox" id="pNew"> Favoriser les jeux jamais joués</label>
+<button class="btn red" data-act="draw">Tirer au sort</button>
+<div id="pickRes"></div>
+</div>
+</section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--mute);min-height:52px;justify-content:center}
+nav button[aria-current=page]{color:var(--red)}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav .add span{width:54px;height:54px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;margin-top:-22px;box-shadow:0 4px 14px rgba(229,72,59,.45)}
+nav .add svg{stroke-width:3}
+</style>
+<nav>
+<button data-v="coll" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>Jeux</button>
+<button data-v="plays"><svg viewBox="0 0 24 24"><path d="M8 4h11v16H8zM5 4v16"/><path d="M11 9h5M11 13h5"/></svg>Parties</button>
+<button class="add" data-act="add" aria-label="Ajouter"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+<button data-v="stats"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Stats</button>
+<button data-v="pick"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/></svg>Hasard</button>
+</nav>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(10,8,14,.5);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet .pn{background:var(--bg);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet h2{font-size:26px;margin-bottom:14px;padding-right:44px;overflow-wrap:anywhere}
+.x{position:sticky;top:0;float:right;width:44px;height:44px;border-radius:50%;border:0;background:var(--card);font-size:22px;margin:-6px -4px 0 0}
+.f{display:grid;gap:12px}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 5.5em 44px 44px;gap:6px;align-items:center}
+.wb{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:800;font-size:13px}
+.wb[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#1d1a22}
+.rm{height:44px;border:0;background:none;font-size:22px;color:var(--mute)}
+.rate{display:flex;gap:4px}.rate button{width:44px;height:44px;border:0;background:none;font-size:28px;color:var(--line);padding:0}.rate button.on{color:var(--sun)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.acts .btn{flex:1 1 auto}
+.choice{display:grid;gap:12px}.choice .btn{font-size:18px;padding:18px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:20;display:flex;gap:14px;align-items:center;font-weight:700;max-width:92vw}
+.toast[hidden]{display:none}.toast button{background:none;border:0;color:var(--sun);font-weight:800;min-height:36px}
+</style>
+<div class="sheet" id="sheet" hidden><div class="pn" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Fermer">×</button><div id="sb"></div></div></div>
+<div class="toast" id="toast" hidden><span id="tm"></span><button id="tu">Annuler</button></div>
+<datalist id="dlGames"></datalist><datalist id="dlPlayers"></datalist><datalist id="dlLoc"></datalist>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={games:[],plays:[]};
+let view='coll',filter='owned',q='',sortBy='name',np=4,draft=null,undoFn=null,tT=0;
+const COLS=['#e5483b','#2f5bd3','#e0900f','#1d8048','#8a43c7','#d4517a','#138a8a','#6b4f3a','#3d4a5c'];
+const col=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return COLS[h%COLS.length]};
+const ini=s=>String(s).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const parseD=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const fmtD=s=>s?parseD(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'';
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
+const fmtMin=m=>!m?'':m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+pad(m%60):'');
+const stars=r=>r?'★'.repeat(r)+'<span style="color:var(--line)">'+'★'.repeat(5-r)+'</span>':'';
+const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
+
+/* ---------- stockage local + Airtable ---------- */
+const DEFAULT_BASE_ID='';
+const LK='ludo-v1',CK='ludo-at',DK='ludo-del';
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let cfg={};try{cfg=JSON.parse(lsGet(CK)||'{}')}catch(e){}
+if(!cfg.baseId)cfg.baseId=DEFAULT_BASE_ID;
+let pendingDel=[];try{pendingDel=JSON.parse(lsGet(DK)||'[]')}catch(e){}
+try{const o=JSON.parse(lsGet(LK)||'{}');S.games=o.games||[];S.plays=o.plays||[]}catch(e){}
+const saveLocal=()=>{lsSet(LK,JSON.stringify({games:S.games,plays:S.plays}));lsSet(CK,JSON.stringify(cfg));lsSet(DK,JSON.stringify(pendingDel))};
+const cleanToken=v=>{v=String(v||'').replace(/[\s​-‍﻿]/g,'');if(/^(Pat|PAT)[A-Za-z0-9]/.test(v))v='pat'+v.slice(3);return v};
+const cleanBase=v=>{v=String(v||'').replace(/[\s​-‍﻿]/g,'');const m=v.match(/app[A-Za-z0-9]{14}/i);return m?'app'+m[0].slice(3):v};
+const atOn=()=>!!(cfg.token&&cfg.baseId);
+const T_G='Jeux',T_P='Parties';
+async function at(method,table,path,body,retry){
+  const r=await fetch(`https://api.airtable.com/v0/${cfg.baseId}/${encodeURIComponent(table)}${path||''}`,{method,headers:{Authorization:'Bearer '+cfg.token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  if(r.status===429&&!retry){await sleep(1500);return at(method,table,path,body,true)}
+  if(!r.ok){let m='';try{const j=await r.json();m=(j.error&&(j.error.message||j.error.type||j.error))||''}catch(e){}const err=new Error(String(m||r.status));err.status=r.status;throw err}
+  return r.json();
+}
+async function listAll(table){let out=[],off='';do{const j=await at('GET',table,'?pageSize=100'+(off?'&offset='+encodeURIComponent(off):''));out.push(...j.records);off=j.offset||'';if(off)await sleep(220)}while(off);return out}
+const ST={owned:'Collection',wish:'Envie',other:'Joué ailleurs'},STr={Collection:'owned',Envie:'wish','Joué ailleurs':'other'};
+const nn=v=>v===''||v==null?null:v;
+const gFields=g=>({'Nom':g.name,'Statut':ST[g.status]||'Collection','Joueurs min':nn(g.minP),'Joueurs max':nn(g.maxP),'Durée (min)':nn(g.duration),'Note':g.rating||null,'Prix':nn(g.price),'Notes':g.notes||'','ID appli':g.id});
+const gFrom=r=>{const f=r.fields;return {id:f['ID appli']||r.id,rid:r.id,name:f['Nom']||'(sans nom)',status:STr[f['Statut']]||'owned',minP:f['Joueurs min']??null,maxP:f['Joueurs max']??null,duration:f['Durée (min)']??null,rating:f['Note']||0,price:f['Prix']??null,notes:f['Notes']||'',created:Date.parse(r.createdTime)||0}};
+const pFields=p=>{const g=gById(p.gameId),pl=p.players||[];return {'Partie':(g?g.name:'?')+' · '+(p.date?fmtD(p.date):''),'Jeu':g&&g.rid?[g.rid]:[],'Date':p.date||null,'Durée (min)':nn(p.duration),'Lieu':p.location||'','Joueurs':pl.map(x=>(x.win?'★ ':'')+x.name+(x.score!==''&&x.score!=null?' : '+x.score:'')).join('\n'),'Gagnant(s)':pl.filter(x=>x.win).map(x=>x.name).join(', '),'Notes':p.notes||'','Données':JSON.stringify(pl),'ID appli':p.id}};
+const pFrom=(r,gmap)=>{const f=r.fields;let pl=[];try{pl=JSON.parse(f['Données']||'[]')}catch(e){}if(!Array.isArray(pl))pl=[];const g=(f['Jeu']||[])[0];return {id:f['ID appli']||r.id,rid:r.id,gameId:gmap[g]||'',date:f['Date']||'',duration:f['Durée (min)']??null,location:f['Lieu']||'',players:pl,notes:f['Notes']||'',created:Date.parse(r.createdTime)||0}};
+let syncing=false,again=false,syncT=0,syncState='off',syncMsg='';
+function setSync(s,m){
+  syncState=s;syncMsg=m||'';const b=$('#status');b.dataset.s=s;
+  $('#stt').textContent=s==='off'?'Données sur ce téléphone · brancher Airtable':s==='busy'?'Synchronisation avec Airtable…':s==='ok'?'Synchronisé avec Airtable':(m||'Synchronisation impossible')+' · réessai plus tard';
+  syncInfo();
+}
+function syncInfo(){
+  const el=$('#syncInfo');if(!el)return;
+  el.textContent=!atOn()?'Pas encore branchée : tes données restent sur ce téléphone. Renseigne ton jeton et ta base Airtable pour les retrouver partout.':
+  (syncState==='err'?'Dernier essai en échec : '+syncMsg+'. ':'')+(cfg.last?'Dernière synchro : '+new Date(cfg.last).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+'.':'Pas encore synchronisée.');
+}
+const queueSync=()=>{clearTimeout(syncT);syncT=setTimeout(sync,700)};
+async function pushOne(table,o,fields){
+  const body={fields,typecast:true};let r;
+  try{r=o.rid?await at('PATCH',table,'/'+o.rid,body):await at('POST',table,'',body)}
+  catch(e){if(e.status===404&&o.rid)r=await at('POST',table,'',body);else throw e}
+  o.rid=r.id;delete o._dirty;saveLocal();await sleep(220);
+}
+async function sync(){
+  if(!atOn())return setSync('off');
+  if(syncing){again=true;return}
+  syncing=true;setSync('busy');
+  try{
+    for(const d of [...pendingDel]){try{await at('DELETE',d.t,'/'+d.rid)}catch(e){if(e.status!==404)throw e}pendingDel=pendingDel.filter(x=>x!==d);saveLocal();await sleep(220)}
+    for(const g of S.games.filter(x=>x._dirty))await pushOne(T_G,g,gFields(g));
+    for(const p of S.plays.filter(x=>x._dirty))await pushOne(T_P,p,pFields(p));
+    const GR=await listAll(T_G);await sleep(220);const PR=await listAll(T_P);
+    const games=GR.map(gFrom),gmap={};for(const g of games)gmap[g.rid]=g.id;
+    const plays=PR.map(r=>pFrom(r,gmap));
+    const kG=S.games.filter(g=>g._dirty||!g.rid),kP=S.plays.filter(p=>p._dirty||!p.rid);
+    S.games=[...games.filter(g=>!kG.some(k=>k.id===g.id)),...kG];
+    S.plays=[...plays.filter(p=>!kP.some(k=>k.id===p.id)),...kP];
+    cfg.last=Date.now();saveLocal();render();setSync('ok');
+  }catch(e){
+    setSync('err',e.status===401||e.status===403?'Jeton refusé ou sans accès à la base':e.status===404||e.status===422?'Base ou tables introuvables':navigator.onLine===false?'Hors ligne':'Erreur Airtable');
+  }
+  syncing=false;if(again){again=false;queueSync()}
+}
+async function put(k,o){
+  o={...o,_dirty:true};
+  const i=S[k].findIndex(x=>x.id===o.id);
+  if(i>=0&&!o.rid&&S[k][i].rid)o.rid=S[k][i].rid;
+  if(!o.rid)delete o.rid;
+  if(i>=0)S[k][i]=o;else S[k].push(o);
+  saveLocal();render();queueSync();
+}
+async function del(k,id){
+  const o=S[k].find(x=>x.id===id);if(o&&o.rid)pendingDel.push({t:k==='games'?T_G:T_P,rid:o.rid});
+  S[k]=S[k].filter(x=>x.id!==id);saveLocal();render();queueSync();
+}
+function settingsForm(){
+  open(`<h2>Réglages Airtable</h2><form class="f" id="fs">
+  <p class="note" style="margin:0">Crée un jeton sur <a href="https://airtable.com/create/tokens" target="_blank" rel="noopener">airtable.com/create/tokens</a> avec les droits <b>data.records:read</b> et <b>data.records:write</b>, limité à ta base Ludothèque. Il reste enregistré sur ce téléphone uniquement.</p>
+  <div><label class="l" for="sTok">Jeton personnel</label><input id="sTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="pat…" value="${esc(cfg.token)}"></div>
+  <div><label class="l" for="sBase">ID de la base (ou son adresse)</label><input id="sBase" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="app…" value="${esc(cfg.baseId)}"></div>
+  <p class="note" id="sMsg"></p>
+  <div class="acts"><button class="btn red" type="submit">Tester et synchroniser</button>${cfg.token?'<button class="btn danger" type="button" data-act="unlink">Débrancher</button>':''}</div></form>`);
+}
+async function saveSettings(){
+  const tok=cleanToken($('#sTok').value),base=cleanBase($('#sBase').value);
+  if(!tok||!base){$('#sMsg').textContent="Renseigne le jeton et l'ID de la base.";return}
+  $('#sMsg').textContent='Vérification…';
+  const old={...cfg};cfg.token=tok;cfg.baseId=base;
+  try{await at('GET',T_G,'?maxRecords=1');await at('GET',T_P,'?maxRecords=1')}
+  catch(e){cfg=old;$('#sMsg').textContent=e.status===401||e.status===403?"Jeton refusé, ou il n'a pas accès à cette base.":e.status===404?'Base introuvable, ou il manque les tables « Jeux » et « Parties ».':'Connexion impossible pour le moment.';return}
+  for(const g of S.games)if(!g.rid)g._dirty=true;
+  for(const p of S.plays)if(!p.rid)p._dirty=true;
+  saveLocal();close();toast('Airtable branché');sync();
+}
+
+/* ---------- calculs ---------- */
+const countBy=()=>{const c={};for(const p of S.plays)c[p.gameId]=(c[p.gameId]||0)+1;return c};
+const lastBy=()=>{const c={};for(const p of S.plays)if(!c[p.gameId]||p.date>c[p.gameId])c[p.gameId]=p.date;return c};
+const gById=id=>S.games.find(g=>g.id===id);
+const hIndex=cnt=>{const a=Object.values(cnt).sort((x,y)=>y-x);let h=0;a.forEach((c,i)=>{if(c>=i+1)h=i+1});return h};
+function players(){
+  const m={};
+  for(const p of S.plays)for(const x of p.players||[]){const n=(x.name||'').trim();if(!n)continue;const k=n.toLowerCase();m[k]=m[k]||{name:n,plays:0,wins:0};m[k].plays++;if(x.win)m[k].wins++}
+  return Object.values(m).sort((a,b)=>b.plays-a.plays);
+}
+
+/* ---------- rendu ---------- */
+function render(){
+  const cnt=countBy();
+  $('#kG').textContent=S.games.filter(g=>g.status==='owned').length;
+  $('#kP').textContent=S.plays.length;$('#kH').textContent=hIndex(cnt);
+  $('#dlGames').innerHTML=S.games.map(g=>`<option value="${esc(g.name)}">`).join('');
+  $('#dlPlayers').innerHTML=players().map(p=>`<option value="${esc(p.name)}">`).join('');
+  $('#dlLoc').innerHTML=[...new Set(S.plays.map(p=>p.location).filter(Boolean))].map(l=>`<option value="${esc(l)}">`).join('');
+  if(view==='coll')renderColl(cnt);else if(view==='plays')renderPlays();else if(view==='stats')renderStats(cnt);
+}
+function renderColl(cnt){
+  const last=lastBy();
+  let L=S.games.filter(g=>filter==='all'||g.status===filter).filter(g=>!q||g.name.toLowerCase().includes(q));
+  const by={name:(a,b)=>a.name.localeCompare(b.name,'fr'),plays:(a,b)=>(cnt[b.id]||0)-(cnt[a.id]||0),recent:(a,b)=>(last[b.id]||'').localeCompare(last[a.id]||''),rating:(a,b)=>(b.rating||0)-(a.rating||0)};
+  L.sort(by[sortBy]);
+  const el=$('#games');
+  if(!L.length){
+    el.style.display='block';
+    el.innerHTML=S.games.length?`<div class="empty">Aucun jeu ici pour l'instant.</div>`:
+    `<div class="empty"><h2>Ta ludothèque est vide</h2><p>Ajoute tes jeux, puis enregistre tes parties pour voir tes stats.</p><button class="btn red" data-act="newGame">Ajouter un jeu</button></div>`;
+    return;
+  }
+  el.style.display='';
+  el.innerHTML=L.map(g=>{
+    const n=cnt[g.id]||0;
+    const pl=g.minP?(g.maxP&&g.maxP!=g.minP?g.minP+'–'+g.maxP:g.minP)+' j':'';
+    return `<button class="game" data-game="${esc(g.id)}"><div class="tile" style="background:${col(g.name)}">${esc(ini(g.name))}${n?`<span class="n">${n} partie${n>1?'s':''}</span>`:''}</div><div class="t"><h3>${esc(g.name)}</h3><div class="meta">${[pl,fmtMin(g.duration)].filter(Boolean).map(esc).join(' · ')||'&nbsp;'}</div>${g.rating?`<div class="stars">${stars(g.rating)}</div>`:''}</div></button>`;
+  }).join('');
+}
+function renderPlays(){
+  const el=$('#plays');
+  if(!S.plays.length){el.innerHTML=`<div class="empty"><h2>Aucune partie enregistrée</h2><p>Note ta prochaine partie : joueurs, scores et gagnant.</p><button class="btn red" data-act="newPlay">Enregistrer une partie</button></div>`;return}
+  const P=[...S.plays].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
+  const groups={};for(const p of P){const k=(p.date||'').slice(0,7);(groups[k]=groups[k]||[]).push(p)}
+  el.innerHTML=Object.entries(groups).map(([k,arr])=>{
+    const t=k?parseD(k+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}):'Sans date';
+    return `<div class="month">${esc(t.charAt(0).toUpperCase()+t.slice(1))}<small>${arr.length} partie${arr.length>1?'s':''}</small></div>`+arr.map(p=>{
+      const g=gById(p.gameId)||{name:'Jeu supprimé'};
+      const ppl=(p.players||[]).map(x=>`<span class="chip${x.win?' w':''}">${x.win?'★ ':''}${esc(x.name)}${x.score!=null&&x.score!==''?' · '+esc(x.score):''}</span>`).join('');
+      return `<button class="play" data-play="${esc(p.id)}"><div class="mini" style="background:${col(g.name)}">${esc(ini(g.name))}</div><div><h3>${esc(g.name)}</h3><div class="meta">${[fmtD(p.date),fmtMin(p.duration),p.location].filter(Boolean).map(esc).join(' · ')}</div>${ppl?`<div class="ppl">${ppl}</div>`:''}</div></button>`;
+    }).join('');
+  }).join('');
+}
+function renderStats(cnt){
+  setTimeout(syncInfo,0);
+  const el=$('#stats');
+  const mins=S.plays.reduce((s,p)=>s+(+p.duration||0),0);
+  const played=Object.keys(cnt).length;
+  const y=String(new Date().getFullYear());
+  const thisYear=S.plays.filter(p=>(p.date||'').startsWith(y)).length;
+  // mois
+  const d=new Date();const months=[];
+  for(let i=11;i>=0;i--){const m=new Date(d.getFullYear(),d.getMonth()-i,1);const k=m.getFullYear()+'-'+pad(m.getMonth()+1);months.push({k,l:m.toLocaleDateString('fr-FR',{month:'narrow'}),n:S.plays.filter(p=>(p.date||'').startsWith(k)).length})}
+  const mMax=Math.max(1,...months.map(m=>m.n));
+  const top=Object.entries(cnt).map(([id,n])=>({g:gById(id),n})).filter(x=>x.g).sort((a,b)=>b.n-a.n).slice(0,8);
+  const tMax=top[0]?top[0].n:1;
+  const pl=players();
+  const cost=S.games.filter(g=>g.status==='owned'&&num(g.price)).map(g=>({g,n:cnt[g.id]||0,c:num(g.price)/Math.max(1,cnt[g.id]||0)})).sort((a,b)=>a.c-b.c);
+  const shame=S.games.filter(g=>g.status==='owned'&&!cnt[g.id]);
+  el.innerHTML=`
+  <div class="big"><div><b>${S.plays.length}</b><span>parties au total</span></div><div><b>${thisYear}</b><span>parties en ${y}</span></div><div><b>${played}</b><span>jeux différents joués</span></div><div><b>${Math.round(mins/60)}</b><span>heures de jeu</span></div></div>
+  <div class="panel2"><h2>Parties par mois</h2><div class="cols">${months.map(m=>`<div><em>${m.n||''}</em><i style="height:${m.n/mMax*100}%"></i><span>${esc(m.l)}</span></div>`).join('')}</div></div>
+  <div class="panel2"><h2>Jeux les plus joués</h2>${top.length?top.map(x=>`<div class="row"><span class="nm">${esc(x.g.name)}</span><div class="tr"><i style="width:${x.n/tMax*100}%"></i></div><b>${x.n}</b></div>`).join(''):'<p class="note">Enregistre des parties pour voir ce classement.</p>'}</div>
+  <div class="panel2"><h2>Joueurs</h2>${pl.length?`<table><thead><tr><th>Joueur</th><th class="n">Parties</th><th class="n">Victoires</th><th class="n">Taux</th></tr></thead><tbody>${pl.map(p=>`<tr><td>${esc(p.name)}</td><td class="n">${p.plays}</td><td class="n">${p.wins}</td><td class="n"><b>${Math.round(p.wins/p.plays*100)} %</b></td></tr>`).join('')}</tbody></table>`:'<p class="note">Ajoute des joueurs à tes parties pour suivre les victoires.</p>'}</div>
+  <div class="panel2"><h2>Coût par partie</h2>${cost.length?cost.map(x=>`<div class="row"><span class="nm">${esc(x.g.name)}</span><span class="meta">${x.n} partie${x.n>1?'s':''}</span><b>${eur(x.c)}</b></div>`).join(''):'<p class="note">Renseigne le prix d\'achat de tes jeux pour voir ce qu\'ils te coûtent par partie.</p>'}</div>
+  <div class="panel2"><h2>Jamais joués (${shame.length})</h2>${shame.length?`<div class="chips">${shame.map(g=>`<button class="chip" style="border:0;min-height:36px" data-game="${esc(g.id)}">${esc(g.name)}</button>`).join('')}</div>`:'<p class="note">Tous tes jeux ont été joués au moins une fois. Bravo.</p>'}</div>
+  <div class="panel2"><h2>Synchronisation Airtable</h2><p class="note" id="syncInfo"></p><div class="acts"><button class="btn ghost" data-act="settings">Réglages Airtable</button><button class="btn ghost" data-act="syncNow">Synchroniser</button></div></div>
+  <div class="panel2"><h2>Export et sauvegarde</h2><p class="note">Le fichier Excel contient tes jeux, tes parties, les stats par jeu et par joueur. « Copier » sert de sauvegarde à recoller avec « Importer ».</p><div class="acts"><button class="btn red" data-act="xlsx">Exporter en Excel</button><button class="btn ghost" data-act="export">Copier mes données</button><button class="btn ghost" data-act="import">Importer</button></div></div>`;
+}
+
+/* ---------- fiches ---------- */
+const open=h=>{$('#sb').innerHTML=h;$('#sheet').hidden=false;document.body.style.overflow='hidden';const f=$('#sb input');if(f&&!f.value)f.focus({preventScroll:true})};
+const close=()=>{$('#sheet').hidden=true;document.body.style.overflow='';draft=null};
+function toast(msg,undo){
+  $('#tm').textContent=msg;undoFn=undo||null;$('#tu').hidden=!undo;$('#toast').hidden=false;
+  clearTimeout(tT);tT=setTimeout(()=>{$('#toast').hidden=true;undoFn=null},5000);
+}
+function gameForm(g){
+  g=g||{status:filter==='wish'?'wish':'owned',rating:0};
+  draft={kind:'game',id:g.id,rating:g.rating||0,created:g.created};
+  open(`<h2>${g.id?'Modifier le jeu':'Nouveau jeu'}</h2><form class="f" id="fg">
+  <div><label class="l" for="gN">Nom</label><input id="gN" required value="${esc(g.name)}" autocomplete="off"></div>
+  <div><label class="l" for="gS">Statut</label><select id="gS">${[['owned','Dans ma collection'],['wish','Liste d\'envies'],['other','Joué ailleurs']].map(([v,l])=>`<option value="${v}"${g.status===v?' selected':''}>${l}</option>`).join('')}</select></div>
+  <div class="two"><div><label class="l" for="gMin">Joueurs min</label><input id="gMin" type="number" inputmode="numeric" min="1" value="${esc(g.minP)}"></div><div><label class="l" for="gMax">Joueurs max</label><input id="gMax" type="number" inputmode="numeric" min="1" value="${esc(g.maxP)}"></div></div>
+  <div class="two"><div><label class="l" for="gD">Durée (min)</label><input id="gD" type="number" inputmode="numeric" min="0" value="${esc(g.duration)}"></div><div><label class="l" for="gP">Prix d'achat (€)</label><input id="gP" inputmode="decimal" value="${esc(g.price)}"></div></div>
+  <div><label class="l">Ma note</label><div class="rate" id="rate">${[1,2,3,4,5].map(i=>`<button type="button" data-r="${i}" class="${i<=draft.rating?'on':''}" aria-label="${i} sur 5">★</button>`).join('')}</div></div>
+  <div><label class="l" for="gNo">Notes</label><textarea id="gNo">${esc(g.notes)}</textarea></div>
+  <div class="acts"><button class="btn red" type="submit">Enregistrer</button>${g.id?`<button class="btn danger" type="button" data-act="delGame" data-id="${esc(g.id)}">Supprimer</button>`:''}</div></form>`);
+}
+function saveGame(){
+  const name=$('#gN').value.trim();if(!name)return;
+  const o={id:draft.id||nid(),name,status:$('#gS').value,minP:num($('#gMin').value),maxP:num($('#gMax').value),duration:num($('#gD').value),price:num($('#gP').value),rating:draft.rating,notes:$('#gNo').value.trim(),created:draft.created||Date.now()};
+  close();put('games',o);toast(name+' enregistré');
+}
+function gameDetail(id){
+  const g=gById(id);if(!g)return;
+  const P=S.plays.filter(p=>p.gameId===id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const pm={};let best=null;
+  for(const p of P)for(const x of p.players||[]){const n=(x.name||'').trim();if(!n)continue;const k=n.toLowerCase();pm[k]=pm[k]||{name:n,p:0,w:0};pm[k].p++;if(x.win)pm[k].w++;const s=num(x.score);if(s!=null&&(!best||s>best.s))best={s,n}}
+  const st={owned:'Dans ma collection',wish:'Liste d\'envies',other:'Joué ailleurs'}[g.status]||'';
+  const pr=num(g.price);
+  open(`<div class="tile" style="background:${col(g.name)};border-radius:16px;aspect-ratio:auto;height:110px;margin-bottom:14px">${esc(ini(g.name))}</div><h2>${esc(g.name)}</h2>
+  <p class="meta" style="margin-top:-8px">${[st,g.minP?(g.maxP&&g.maxP!=g.minP?g.minP+'–'+g.maxP:g.minP)+' joueurs':'',fmtMin(g.duration)].filter(Boolean).map(esc).join(' · ')}</p>
+  ${g.rating?`<div class="stars" style="font-size:22px">${stars(g.rating)}</div>`:''}
+  <div class="big" style="margin-top:12px"><div><b>${P.length}</b><span>parties</span></div><div><b style="font-size:22px">${P[0]?esc(fmtD(P[0].date)):'—'}</b><span>dernière partie</span></div>${best?`<div><b>${esc(best.s)}</b><span>record (${esc(best.n)})</span></div>`:''}${pr?`<div><b style="font-size:24px">${esc(eur(pr/Math.max(1,P.length)))}</b><span>par partie</span></div>`:''}</div>
+  ${Object.keys(pm).length?`<h3 style="font-size:19px;margin:16px 0 6px">Victoires</h3><table><tbody>${Object.values(pm).sort((a,b)=>b.w-a.w||b.p-a.p).map(x=>`<tr><td>${esc(x.name)}</td><td class="n">${x.w} / ${x.p}</td></tr>`).join('')}</tbody></table>`:''}
+  ${g.notes?`<p style="white-space:pre-wrap">${esc(g.notes)}</p>`:''}
+  <div class="acts" style="margin-top:16px"><button class="btn red" data-act="playFor" data-id="${esc(g.id)}">Nouvelle partie</button><button class="btn ghost" data-act="editGame" data-id="${esc(g.id)}">Modifier</button></div>`);
+}
+function playForm(p,gameId){
+  const g=p?gById(p.gameId):gameId?gById(gameId):null;
+  draft={kind:'play',id:p&&p.id,created:p&&p.created,players:p?(p.players||[]).map(x=>({...x})):[{name:'',score:'',win:false}]};
+  open(`<h2>${p?'Modifier la partie':'Nouvelle partie'}</h2><form class="f" id="fp">
+  <div><label class="l" for="pG">Jeu</label><input id="pG" list="dlGames" required autocomplete="off" value="${esc(g&&g.name)}" placeholder="Nom du jeu"></div>
+  <div class="two"><div><label class="l" for="pD">Date</label><input id="pD" type="date" value="${esc(p?p.date:today())}"></div><div><label class="l" for="pT">Durée (min)</label><input id="pT" type="number" inputmode="numeric" min="0" value="${esc(p?p.duration:(g&&g.duration)||'')}"></div></div>
+  <div><label class="l" for="pL">Lieu</label><input id="pL" list="dlLoc" value="${esc(p&&p.location)}" autocomplete="off"></div>
+  <div><label class="l">Joueurs, scores et gagnant</label><div class="chips" id="known" style="margin-bottom:8px"></div><div class="f" id="prows"></div><button type="button" class="btn ghost" data-act="addRow" style="margin-top:8px;width:100%">Ajouter un joueur</button></div>
+  <div><label class="l" for="pN">Notes</label><textarea id="pN">${esc(p&&p.notes)}</textarea></div>
+  <div class="acts"><button class="btn red" type="submit">Enregistrer</button>${p?`<button class="btn danger" type="button" data-act="delPlay" data-id="${esc(p.id)}">Supprimer</button>`:''}</div></form>`);
+  drawRows();
+}
+function syncRows(){
+  if(!draft||draft.kind!=='play')return;
+  document.querySelectorAll('#prows .prow').forEach((r,i)=>{draft.players[i].name=r.querySelector('.pn2').value;draft.players[i].score=r.querySelector('.ps').value});
+}
+function drawRows(){
+  $('#prows').innerHTML=draft.players.map((x,i)=>`<div class="prow"><input class="pn2" list="dlPlayers" placeholder="Nom" value="${esc(x.name)}" autocomplete="off" aria-label="Nom du joueur"><input class="ps" inputmode="decimal" placeholder="Score" value="${esc(x.score)}" aria-label="Score"><button type="button" class="wb" data-win="${i}" aria-pressed="${!!x.win}" aria-label="Gagnant">★</button><button type="button" class="rm" data-rm="${i}" aria-label="Retirer">×</button></div>`).join('');
+  const used=new Set(draft.players.map(x=>(x.name||'').trim().toLowerCase()));
+  const k=players().filter(p=>!used.has(p.name.toLowerCase())).slice(0,10);
+  $('#known').innerHTML=k.map(p=>`<button type="button" class="chip" style="border:0;min-height:36px" data-kp="${esc(p.name)}">+ ${esc(p.name)}</button>`).join('');
+}
+function savePlay(){
+  syncRows();
+  const gn=$('#pG').value.trim();if(!gn)return;
+  let g=S.games.find(x=>x.name.toLowerCase()===gn.toLowerCase());
+  if(!g){g={id:nid(),name:gn,status:'other',rating:0,created:Date.now()};put('games',g)}
+  const pls=draft.players.filter(x=>(x.name||'').trim()).map(x=>({name:x.name.trim(),score:x.score===''?'':(num(x.score)??x.score),win:!!x.win}));
+  const o={id:draft.id||nid(),gameId:g.id,date:$('#pD').value||today(),duration:num($('#pT').value),location:$('#pL').value.trim(),players:pls,notes:$('#pN').value.trim(),created:draft.created||Date.now()};
+  close();put('plays',o);toast('Partie enregistrée');
+}
+
+/* ---------- tirage ---------- */
+function draw(){
+  const cnt=countBy();const max=+$('#pDur').value;
+  let L=S.games.filter(g=>g.status==='owned').filter(g=>(!g.minP||g.minP<=np)&&(!g.maxP||g.maxP>=np)).filter(g=>!max||!g.duration||g.duration<=max);
+  const el=$('#pickRes');
+  if(!L.length){el.innerHTML=`<p class="note">${S.games.some(g=>g.status==='owned')?'Aucun jeu de ta collection ne correspond.':'Ajoute des jeux à ta collection pour pouvoir tirer au sort.'}</p>`;return}
+  if($('#pNew').checked){const n=L.filter(g=>!cnt[g.id]);if(n.length)L=n}
+  const g=L[Math.floor(Math.random()*L.length)];
+  el.innerHTML=`<div class="result" style="background:${col(g.name)}"><p style="margin:0 0 6px;opacity:.9">Ce soir, ce sera…</p><h2>${esc(g.name)}</h2><p style="margin:8px 0 0;opacity:.9">${esc([fmtMin(g.duration),cnt[g.id]?cnt[g.id]+' partie'+(cnt[g.id]>1?'s':'')+' jouée'+(cnt[g.id]>1?'s':''):'Jamais joué'].filter(Boolean).join(' · '))}</p></div><div class="acts" style="margin-top:10px"><button class="btn ghost" data-act="draw">Relancer</button><button class="btn" data-act="playFor" data-id="${esc(g.id)}">Noter la partie</button></div>`;
+}
+
+/* ---------- import / export ---------- */
+function importForm(){
+  open(`<h2>Importer une sauvegarde</h2><p class="note">Colle ici le texte copié avec « Copier mes données ». Les jeux et parties déjà présents avec le même identifiant seront remplacés.</p><form class="f" id="fi"><textarea id="iT" style="min-height:180px"></textarea><p class="note" id="iE"></p><div class="acts"><button class="btn red" type="submit">Importer</button></div></form>`);
+}
+async function doImport(){
+  let o;try{o=JSON.parse($('#iT').value)}catch(e){$('#iE').textContent='Ce texte n\'est pas une sauvegarde valide.';return}
+  const G=Array.isArray(o.games)?o.games.filter(x=>x&&x.id&&x.name):[],P=Array.isArray(o.plays)?o.plays.filter(x=>x&&x.id&&x.gameId):[];
+  if(!G.length&&!P.length){$('#iE').textContent='Aucun jeu ni partie trouvé dans ce texte.';return}
+  close();toast('Import en cours…');
+  for(const g of G)await put('games',g);for(const p of P)await put('plays',p);
+  toast(`${G.length} jeux et ${P.length} parties importés`);
+}
+
+
+/* ---------- export Excel ---------- */
+const loadX=()=>window.XLSX?Promise.resolve():new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)});
+async function xlsx(btn){
+  const lbl=btn.textContent;btn.textContent='Préparation…';btn.disabled=true;
+  try{
+    await loadX();const X=window.XLSX,cnt=countBy(),last=lastBy();
+    const stat={owned:'Collection',wish:'Envie',other:'Joué ailleurs'};
+    const jeux=[...S.games].sort((a,b)=>a.name.localeCompare(b.name,'fr')).map(g=>{const n=cnt[g.id]||0,p=num(g.price);return {'Jeu':g.name,'Statut':stat[g.status]||'','Joueurs min':g.minP??'','Joueurs max':g.maxP??'','Durée (min)':g.duration??'','Note /5':g.rating||'','Prix (€)':p??'','Parties':n,'Dernière partie':last[g.id]?parseD(last[g.id]):'','Coût par partie (€)':p?Math.round(p/Math.max(1,n)*100)/100:'','Notes':g.notes||''}});
+    const parties=[...S.plays].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(p=>{const w=(p.players||[]).filter(x=>x.win).map(x=>x.name);return {'Date':p.date?parseD(p.date):'','Jeu':(gById(p.gameId)||{}).name||'','Durée (min)':p.duration??'','Lieu':p.location||'','Nb joueurs':(p.players||[]).length,'Gagnant(s)':w.join(', '),'Joueurs et scores':(p.players||[]).map(x=>x.name+(x.score!==''&&x.score!=null?' ('+x.score+')':'')).join(', '),'Notes':p.notes||''}});
+    const detail=[];for(const p of S.plays)for(const x of p.players||[])detail.push({'Date':p.date?parseD(p.date):'','Jeu':(gById(p.gameId)||{}).name||'','Joueur':x.name,'Score':x.score===''?'':x.score,'Gagnant':x.win?'Oui':'Non'});
+    const joueurs=players().map(p=>({'Joueur':p.name,'Parties':p.plays,'Victoires':p.wins,'Taux de victoire':p.plays?p.wins/p.plays:0}));
+    const parJeu=Object.entries(cnt).map(([id,n])=>{const g=gById(id);if(!g)return null;const P=S.plays.filter(p=>p.gameId===id);const mins=P.reduce((s,p)=>s+(+p.duration||0),0);let best='';for(const p of P)for(const x of p.players||[]){const v=num(x.score);if(v!=null&&(best===''||v>best))best=v}return {'Jeu':g.name,'Parties':n,'Temps total (h)':Math.round(mins/6)/10,'Meilleur score':best,'Première partie':parseD(P.map(p=>p.date).sort()[0]),'Dernière partie':parseD(last[id])}}).filter(Boolean).sort((a,b)=>b.Parties-a.Parties);
+    const mois={};for(const p of S.plays){const k=(p.date||'').slice(0,7);if(k)mois[k]=(mois[k]||0)+1}
+    const parMois=Object.keys(mois).sort().map(k=>({'Mois':k,'Parties':mois[k]}));
+    const mins=S.plays.reduce((s,p)=>s+(+p.duration||0),0);
+    const resume=[['Résumé de ma ludothèque',''],['Exporté le',new Date()],['Jeux en collection',S.games.filter(g=>g.status==='owned').length],['Jeux en envie',S.games.filter(g=>g.status==='wish').length],['Parties enregistrées',S.plays.length],['Jeux différents joués',Object.keys(cnt).length],['Heures de jeu',Math.round(mins/6)/10],['h-index',hIndex(cnt)],['Jeux jamais joués',S.games.filter(g=>g.status==='owned'&&!cnt[g.id]).length]];
+    const wb=X.utils.book_new();
+    const add=(name,rows,widths,aoa)=>{const ws=aoa?X.utils.aoa_to_sheet(rows,{cellDates:true}):X.utils.json_to_sheet(rows.length?rows:[{}],{cellDates:true});ws['!cols']=widths.map(w=>({wch:w}));X.utils.book_append_sheet(wb,ws,name);return ws};
+    add('Résumé',resume,[26,14],true);
+    add('Jeux',jeux,[28,14,11,11,11,8,9,8,15,18,30]);
+    add('Parties',parties,[12,26,11,16,10,20,44,30]);
+    add('Scores détaillés',detail,[12,26,18,9,9]);
+    const wj=add('Joueurs',joueurs,[18,9,10,16]);
+    for(let r=1;r<=joueurs.length;r++){const c=wj['D'+(r+1)];if(c)c.z='0%'}
+    add('Stats par jeu',parJeu,[28,9,15,15,16,16]);
+    add('Parties par mois',parMois,[10,9]);
+    for(const n of wb.SheetNames){const ws=wb.Sheets[n];for(const k in ws){if(k[0]!=='!'&&ws[k].t==='d')ws[k].z='dd/mm/yyyy'}}
+    const out=X.write(wb,{bookType:'xlsx',type:'array',cellDates:true});
+    const url=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const el=document.createElement('a');el.href=url;el.download='Ma ludotheque '+today()+'.xlsx';document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(url);el.remove()},5000);
+    toast('Fichier Excel prêt');
+  }catch(e){toast("L'export n'a pas abouti")}
+  finally{btn.textContent=lbl;btn.disabled=false}
+}
+
+/* ---------- navigation & événements ---------- */
+function go(v){
+  view=v;for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='v-'+v;
+  for(const b of document.querySelectorAll('nav [data-v]')){if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
+  window.scrollTo(0,0);render();
+}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.v)return go(t.dataset.v);
+  if(t.dataset.f){filter=t.dataset.f;for(const b of document.querySelectorAll('#fSeg button'))b.setAttribute('aria-pressed',b===t);return render()}
+  if(t.dataset.game)return gameDetail(t.dataset.game);
+  if(t.dataset.play)return playForm(S.plays.find(p=>p.id===t.dataset.play));
+  if(t.dataset.r){draft.rating=draft.rating==+t.dataset.r?0:+t.dataset.r;document.querySelectorAll('#rate button').forEach(b=>b.classList.toggle('on',+b.dataset.r<=draft.rating));return}
+  if(t.dataset.win){syncRows();const p=draft.players[+t.dataset.win];p.win=!p.win;return drawRows()}
+  if(t.dataset.rm){syncRows();draft.players.splice(+t.dataset.rm,1);if(!draft.players.length)draft.players.push({name:'',score:'',win:false});return drawRows()}
+  if(t.dataset.kp){syncRows();const e2=draft.players.findIndex(x=>!(x.name||'').trim());if(e2>=0)draft.players[e2].name=t.dataset.kp;else draft.players.push({name:t.dataset.kp,score:'',win:false});return drawRows()}
+  const a=t.dataset.act;if(!a)return;
+  if(a==='close')return close();
+  if(a==='add')return open(`<h2>Ajouter</h2><div class="choice"><button class="btn red" data-act="newPlay">Une partie</button><button class="btn" data-act="newGame">Un jeu</button></div>`);
+  if(a==='newGame')return gameForm();
+  if(a==='newPlay')return playForm();
+  if(a==='editGame')return gameForm(gById(t.dataset.id));
+  if(a==='playFor')return playForm(null,t.dataset.id);
+  if(a==='addRow'){syncRows();draft.players.push({name:'',score:'',win:false});drawRows();const r=document.querySelectorAll('#prows .pn2');r[r.length-1].focus();return}
+  if(a==='delGame'){
+    if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmer : supprimer le jeu et ses parties';return}
+    const g=gById(t.dataset.id),P=S.plays.filter(p=>p.gameId===t.dataset.id);close();
+    await del('games',g.id);for(const p of P)await del('plays',p.id);
+    return toast(g.name+' supprimé',async()=>{await put('games',{...g,rid:undefined});for(const p of P)await put('plays',{...p,rid:undefined})});
+  }
+  if(a==='delPlay'){
+    if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmer la suppression';return}
+    const p=S.plays.find(x=>x.id===t.dataset.id);close();await del('plays',p.id);
+    return toast('Partie supprimée',()=>put('plays',{...p,rid:undefined}));
+  }
+  if(a==='np-'){np=Math.max(1,np-1);$('#np').textContent=np;return}
+  if(a==='np+'){np=Math.min(12,np+1);$('#np').textContent=np;return}
+  if(a==='draw')return draw();
+  if(a==='export'){try{await navigator.clipboard.writeText(JSON.stringify({games:S.games,plays:S.plays}));toast('Données copiées')}catch(err){open(`<h2>Mes données</h2><p class="note">Sélectionne tout et copie ce texte.</p><textarea style="min-height:220px" readonly>${esc(JSON.stringify({games:S.games,plays:S.plays}))}</textarea>`)}return}
+  if(a==='import')return importForm();
+  if(a==='xlsx')return xlsx(t);
+  if(a==='settings')return settingsForm();
+  if(a==='syncNow'){if(!atOn())return settingsForm();return sync()}
+  if(a==='unlink'){cfg.token='';saveLocal();close();setSync('off');return toast('Airtable débranché')}
+});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fg')saveGame();else if(e.target.id==='fp')savePlay();else if(e.target.id==='fi')doImport();else if(e.target.id==='fs')saveSettings()});
+$('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
+$('#sort').addEventListener('change',e=>{sortBy=e.target.value;render()});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)close()});
+$('#tu').addEventListener('click',()=>{const f=undoFn;$('#toast').hidden=true;undoFn=null;if(f)f()});
+
+render();setSync(atOn()?'busy':'off');sync();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&atOn()&&Date.now()-(cfg.last||0)>60000)sync()});
+window.addEventListener('online',()=>{if(atOn())sync()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
