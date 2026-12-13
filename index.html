@@ -55,7 +55,9 @@ main{padding-top:18px}.view[hidden]{display:none}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
 .seg button{border:0;background:none;padding:8px 14px;border-radius:999px;font-weight:700;font-size:14px;min-height:40px;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px;width:100%;max-width:100%}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;height:46px;text-align:start}
+input[type=date]::-webkit-date-and-time-value{text-align:start;margin:0}
 .search{flex:1 1 180px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .game{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0;text-align:start;overflow:hidden;display:flex;flex-direction:column}
@@ -465,15 +467,43 @@ function gameDetail(id){
 }
 function playForm(p,gameId,loc){
   const g=p?gById(p.gameId):gameId?gById(gameId):null;
-  draft={kind:'play',id:p&&p.id,created:p&&p.created,players:p?(p.players||[]).map(x=>({...x})):[{name:'',score:'',win:false}]};
+  const lm=locMode(p?p.location:loc,!p&&!loc);
+  const bl=[...S.bars].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  const barOpts=bl.map(b=>`<option value="${esc(b.name)}"${b.name===lm.bar?' selected':''}>${esc(b.name)}${b.city?' · '+esc(b.city):''}</option>`).join('');
+  draft={kind:'play',locMode:lm.mode,id:p&&p.id,created:p&&p.created,players:p?(p.players||[]).map(x=>({...x})):[{name:'',score:'',win:false}]};
   open(`<h2>${p?'Modifier la partie':'Nouvelle partie'}</h2><form class="f" id="fp">
   <div><label class="l" for="pG">Jeu</label><input id="pG" list="dlGames" required autocomplete="off" value="${esc(g&&g.name)}" placeholder="Nom du jeu"></div>
   <div class="two"><div><label class="l" for="pD">Date</label><input id="pD" type="date" value="${esc(p?p.date:today())}"></div><div><label class="l" for="pT">Durée (min)</label><input id="pT" type="number" inputmode="numeric" min="0" value="${esc(p?p.duration:(g&&g.duration)||'')}"></div></div>
-  <div><label class="l" for="pL">Lieu</label><input id="pL" list="dlLoc" value="${esc(p?p.location:loc||'')}" autocomplete="off"></div>
+  <div><label class="l">Lieu</label><div class="opts" id="locOpts"><button type="button" data-loc-m="home">Chez moi</button><button type="button" data-loc-m="bar">Bar à jeux</button><button type="button" data-loc-m="other">Ailleurs</button></div>
+  <div id="locBar" style="margin-top:8px" hidden><select id="pBar" aria-label="Bar à jeux">${barOpts}<option value="__new">Autre bar…</option></select><input id="pBarNew" style="margin-top:8px" placeholder="Nom du bar" autocomplete="off" hidden></div>
+  <div id="locOther" style="margin-top:8px" hidden><input id="pL" list="dlLoc" value="${esc(lm.mode==='other'?lm.text:'')}" placeholder="Chez des amis, en vacances…" autocomplete="off" aria-label="Lieu"></div></div>
   <div><label class="l">Joueurs, scores et gagnant</label><div class="chips" id="known" style="margin-bottom:8px"></div><div class="f" id="prows"></div><button type="button" class="btn ghost" data-act="addRow" style="margin-top:8px;width:100%">Ajouter un joueur</button></div>
   <div><label class="l" for="pN">Notes</label><textarea id="pN">${esc(p&&p.notes)}</textarea></div>
   <div class="acts"><button class="btn red" type="submit">Enregistrer</button>${p?`<button class="btn danger" type="button" data-act="delPlay" data-id="${esc(p.id)}">Supprimer</button>`:''}</div></form>`);
-  drawRows();
+  drawRows();setLoc(lm.mode);
+  $('#pBar').addEventListener('change',e=>{const n=e.target.value==='__new'||!bl.length;$('#pBarNew').hidden=!n;if(n&&bl.length)$('#pBarNew').focus()});
+  if(!bl.length){$('#pBar').hidden=true;$('#pBarNew').hidden=false}
+}
+const HOME='Chez moi';
+function lastBarName(){
+  const names=new Set(S.bars.map(b=>b.name.trim().toLowerCase()));
+  const P=[...S.plays].filter(p=>names.has((p.location||'').trim().toLowerCase())).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0));
+  if(P[0])return S.bars.find(b=>b.name.trim().toLowerCase()===P[0].location.trim().toLowerCase()).name;
+  const B=[...S.bars].filter(b=>b.status!=='totry').sort((a,b)=>(b.visit||'').localeCompare(a.visit||''));
+  return (B[0]||S.bars[0]||{}).name||'';
+}
+function locMode(l,isNew){
+  l=(l||'').trim();
+  if(isNew&&!l){const last=[...S.plays].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.created||0)-(a.created||0))[0];const m=last?locMode(last.location).mode:'home';return {mode:m==='other'?'home':m,bar:lastBarName(),text:''}}
+  if(!l)return {mode:'other',bar:lastBarName(),text:''};
+  if(l.toLowerCase()===HOME.toLowerCase())return {mode:'home',bar:lastBarName(),text:''};
+  const b=S.bars.find(x=>x.name.trim().toLowerCase()===l.toLowerCase());
+  if(b)return {mode:'bar',bar:b.name,text:''};
+  return {mode:'other',bar:lastBarName(),text:l};
+}
+function setLoc(m){
+  draft.locMode=m;for(const x of document.querySelectorAll('#locOpts button'))x.setAttribute('aria-pressed',x.dataset.locM===m);
+  $('#locBar').hidden=m!=='bar';$('#locOther').hidden=m!=='other';
 }
 function syncRows(){
   if(!draft||draft.kind!=='play')return;
@@ -490,8 +520,16 @@ function savePlay(){
   const gn=$('#pG').value.trim();if(!gn)return;
   let g=S.games.find(x=>x.name.toLowerCase()===gn.toLowerCase());
   if(!g){g={id:nid(),name:gn,status:'other',rating:0,created:Date.now()};put('games',g)}
+  let loc=HOME,barName='';
+  if(draft.locMode==='other')loc=$('#pL').value.trim();
+  else if(draft.locMode==='bar'){barName=($('#pBar').hidden||$('#pBar').value==='__new'?$('#pBarNew').value:$('#pBar').value).trim();loc=barName}
   const pls=draft.players.filter(x=>(x.name||'').trim()).map(x=>({name:x.name.trim(),score:x.score===''?'':(num(x.score)??x.score),win:!!x.win}));
-  const o={id:draft.id||nid(),gameId:g.id,date:$('#pD').value||today(),duration:num($('#pT').value),location:$('#pL').value.trim(),players:pls,notes:$('#pN').value.trim(),created:draft.created||Date.now()};
+  const o={id:draft.id||nid(),gameId:g.id,date:$('#pD').value||today(),duration:num($('#pT').value),location:loc,players:pls,notes:$('#pN').value.trim(),created:draft.created||Date.now()};
+  if(barName){
+    const b=S.bars.find(x=>x.name.trim().toLowerCase()===barName.toLowerCase());
+    if(!b)put('bars',{id:nid(),name:barName,city:'',address:'',status:'visited',rating:0,r1:0,r2:0,r3:0,r4:0,price:'',visit:o.date,url:'',notes:'',created:Date.now()});
+    else if(b.status==='totry'||!b.visit||o.date>b.visit){const{_dirty,...rest}=b;put('bars',{...rest,status:'visited',visit:!b.visit||o.date>b.visit?o.date:b.visit})}
+  }
   close();put('plays',o);toast('Partie enregistrée');
 }
 
@@ -647,6 +685,7 @@ document.addEventListener('click',async e=>{
   if(t.dataset.f){filter=t.dataset.f;for(const b of document.querySelectorAll('#fSeg button'))b.setAttribute('aria-pressed',b===t);return render()}
   if(t.dataset.game)return gameDetail(t.dataset.game);
   if(t.dataset.bar)return barDetail(t.dataset.bar);
+  if(t.dataset.locM)return setLoc(t.dataset.locM);
   if(t.dataset.t){tMax=+t.dataset.t;pickIdx=0;for(const x of document.querySelectorAll('#tOpts button'))x.setAttribute('aria-pressed',x===t);return suggest()}
   if(t.dataset.src){src=t.dataset.src;pickIdx=0;for(const x of document.querySelectorAll('#srcOpts button'))x.setAttribute('aria-pressed',x===t);return suggest()}
   if(t.dataset.bf){bFilter=t.dataset.bf;for(const x of document.querySelectorAll('#bSeg button'))x.setAttribute('aria-pressed',x===t);return renderBars()}
