@@ -185,7 +185,7 @@ const stars=r=>r?'★'.repeat(r)+'<span style="color:var(--line)">'+'★'.repeat
 const eur=n=>n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'});
 
 /* ---------- stockage local + Airtable ---------- */
-const DEFAULT_BASE_ID='';
+const DEFAULT_BASE_ID='apptQHmPuWUXrChsj';   // base « Ludothèque »
 const LK='ludo-v1',CK='ludo-at',DK='ludo-del';
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -224,20 +224,40 @@ function syncInfo(){
   (syncState==='err'?'Dernier essai en échec : '+syncMsg+'. ':'')+(cfg.last?'Dernière synchro : '+new Date(cfg.last).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+'.':'Pas encore synchronisée.');
 }
 const queueSync=()=>{clearTimeout(syncT);syncT=setTimeout(sync,700)};
-async function pushOne(table,o,fields){
-  const body={fields,typecast:true};let r;
-  try{r=o.rid?await at('PATCH',table,'/'+o.rid,body):await at('POST',table,'',body)}
-  catch(e){if(e.status===404&&o.rid)r=await at('POST',table,'',body);else throw e}
-  o.rid=r.id;delete o._dirty;saveLocal();await sleep(220);
+async function pushMany(table,items,fieldsOf){
+  // Airtable accepte 10 lignes par appel : on regroupe pour économiser le quota mensuel
+  const ups=items.filter(o=>o.rid),news=items.filter(o=>!o.rid);
+  for(let i=0;i<ups.length;i+=10){
+    const ch=ups.slice(i,i+10);
+    try{await at('PATCH',table,'',{records:ch.map(o=>({id:o.rid,fields:fieldsOf(o)})),typecast:true});ch.forEach(o=>delete o._dirty)}
+    catch(e){if(e.status===422||e.status===404){ch.forEach(o=>delete o.rid);news.push(...ch)}else throw e}
+    saveLocal();await sleep(220);
+  }
+  for(let i=0;i<news.length;i+=10){
+    const ch=news.slice(i,i+10);
+    const j=await at('POST',table,'',{records:ch.map(o=>({fields:fieldsOf(o)})),typecast:true});
+    j.records.forEach((r,k)=>{ch[k].rid=r.id;delete ch[k]._dirty});
+    saveLocal();await sleep(220);
+  }
 }
-async function sync(){
+async function sync(force){
   if(!atOn())return setSync('off');
   if(syncing){again=true;return}
+  const dirty=pendingDel.length||S.games.some(x=>x._dirty)||S.plays.some(x=>x._dirty);
+  if(!force&&!dirty&&cfg.last&&Date.now()-cfg.last<15*60000)return setSync('ok');
   syncing=true;setSync('busy');
   try{
-    for(const d of [...pendingDel]){try{await at('DELETE',d.t,'/'+d.rid)}catch(e){if(e.status!==404)throw e}pendingDel=pendingDel.filter(x=>x!==d);saveLocal();await sleep(220)}
-    for(const g of S.games.filter(x=>x._dirty))await pushOne(T_G,g,gFields(g));
-    for(const p of S.plays.filter(x=>x._dirty))await pushOne(T_P,p,pFields(p));
+    for(const t of [T_G,T_P]){
+      const ids=pendingDel.filter(d=>d.t===t);
+      for(let i=0;i<ids.length;i+=10){
+        const ch=ids.slice(i,i+10);
+        try{await at('DELETE',t,'?'+ch.map(d=>'records[]='+d.rid).join('&'))}
+        catch(e){if(e.status===404||e.status===422){for(const d of ch){try{await at('DELETE',t,'/'+d.rid)}catch(x){if(x.status!==404)throw x}await sleep(220)}}else throw e}
+        pendingDel=pendingDel.filter(d=>!ch.includes(d));saveLocal();await sleep(220);
+      }
+    }
+    await pushMany(T_G,S.games.filter(x=>x._dirty),gFields);
+    await pushMany(T_P,S.plays.filter(x=>x._dirty),pFields);
     const GR=await listAll(T_G);await sleep(220);const PR=await listAll(T_P);
     const games=GR.map(gFrom),gmap={};for(const g of games)gmap[g.rid]=g.id;
     const plays=PR.map(r=>pFrom(r,gmap));
@@ -279,7 +299,7 @@ async function saveSettings(){
   catch(e){cfg=old;$('#sMsg').textContent=e.status===401||e.status===403?"Jeton refusé, ou il n'a pas accès à cette base.":e.status===404?'Base introuvable, ou il manque les tables « Jeux » et « Parties ».':'Connexion impossible pour le moment.';return}
   for(const g of S.games)if(!g.rid)g._dirty=true;
   for(const p of S.plays)if(!p.rid)p._dirty=true;
-  saveLocal();close();toast('Airtable branché');sync();
+  saveLocal();close();toast('Airtable branché');sync(true);
 }
 
 /* ---------- calculs ---------- */
@@ -535,7 +555,7 @@ document.addEventListener('click',async e=>{
   if(a==='import')return importForm();
   if(a==='xlsx')return xlsx(t);
   if(a==='settings')return settingsForm();
-  if(a==='syncNow'){if(!atOn())return settingsForm();return sync()}
+  if(a==='syncNow'){if(!atOn())return settingsForm();return sync(true)}
   if(a==='unlink'){cfg.token='';saveLocal();close();setSync('off');return toast('Airtable débranché')}
 });
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fg')saveGame();else if(e.target.id==='fp')savePlay();else if(e.target.id==='fi')doImport();else if(e.target.id==='fs')saveSettings()});
@@ -546,7 +566,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden
 $('#tu').addEventListener('click',()=>{const f=undoFn;$('#toast').hidden=true;undoFn=null;if(f)f()});
 
 render();setSync(atOn()?'busy':'off');sync();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&atOn()&&Date.now()-(cfg.last||0)>60000)sync()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&atOn()&&Date.now()-(cfg.last||0)>30*60000)sync()});
 window.addEventListener('online',()=>{if(atOn())sync()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
