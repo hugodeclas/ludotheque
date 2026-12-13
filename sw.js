@@ -1,6 +1,6 @@
 // Ma ludothèque — permet d'ouvrir l'appli sans réseau.
 // Stratégie « réseau d'abord » : en ligne on a toujours la dernière version, hors ligne la copie gardée.
-const CACHE = "ludo-v4";
+const CACHE = "ludo-v5";
 const SHELL = ["./", "./index.html", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./manifest.webmanifest"];
 
 self.addEventListener("install", e => {
