@@ -285,7 +285,7 @@ async function del(k,id){
 function settingsForm(){
   open(`<h2>Réglages Airtable</h2><form class="f" id="fs">
   <p class="note" style="margin:0">Crée un jeton sur <a href="https://airtable.com/create/tokens" target="_blank" rel="noopener">airtable.com/create/tokens</a> avec les droits <b>data.records:read</b> et <b>data.records:write</b>, limité à ta base Ludothèque. Il reste enregistré sur ce téléphone uniquement.</p>
-  <div><label class="l" for="sTok">Jeton personnel</label><input id="sTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="pat…" value="${esc(cfg.token)}"></div>
+  <div><label class="l" for="sTok">Jeton personnel</label><input id="sTok" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="pat…" value="${esc(cfg.token)}"></div>
   <div><label class="l" for="sBase">ID de la base (ou son adresse)</label><input id="sBase" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="app…" value="${esc(cfg.baseId)}"></div>
   <p class="note" id="sMsg"></p>
   <div class="acts"><button class="btn red" type="submit">Tester et synchroniser</button>${cfg.token?'<button class="btn danger" type="button" data-act="unlink">Débrancher</button>':''}</div></form>`);
