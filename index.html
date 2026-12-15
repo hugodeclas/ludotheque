@@ -204,6 +204,13 @@ nav button{font-size:11.5px}
 .toast[hidden]{display:none}.toast button{background:none;border:0;color:var(--sun);font-weight:800;min-height:36px}
 </style>
 <div class="sheet" id="sheet" hidden><div class="pn" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Fermer">×</button><div id="sb"></div></div></div>
+<style>
+.timer{position:fixed;left:12px;right:86px;bottom:calc(80px + env(safe-area-inset-bottom));background:#17423f;color:#fff;border-radius:16px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:8px;z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.timer[hidden]{display:none}.timer .tg{flex:1;min-width:0}.timer .tg span{display:block;font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer b{font:700 22px/1.1 Fredoka,sans-serif;font-variant-numeric:tabular-nums}.timer button{border:0;border-radius:10px;min-height:40px;padding:0 10px;font-weight:800;background:rgba(255,255,255,.16);color:#fff}
+.timer .end{background:var(--red)}body.timing{padding-bottom:calc(210px + env(safe-area-inset-bottom))}
+</style>
+<div class="timer" id="timer" hidden><div class="tg"><span id="tGame"></span><b id="tClock">0:00</b></div><button data-act="tPause" id="tPause">Pause</button><button class="end" data-act="tEnd">Terminer</button><button data-act="tCancel" aria-label="Annuler le chrono">×</button></div>
 <div class="toast" id="toast" hidden><span id="tm"></span><button id="tu">Annuler</button></div>
 <datalist id="dlGames"></datalist><datalist id="dlPlayers"></datalist><datalist id="dlLoc"></datalist>
 
@@ -520,7 +527,7 @@ function gameDetail(id){
   ${Object.keys(pm).length?`<h3 style="font-size:19px;margin:16px 0 6px">Victoires</h3><table><tbody>${Object.values(pm).sort((a,b)=>b.w-a.w||b.p-a.p).map(x=>`<tr><td>${esc(x.name)}</td><td class="n">${x.w} / ${x.p}</td></tr>`).join('')}</tbody></table>`:''}
   ${(g.cats||[]).length?`<div class="chips" style="margin-top:12px">${g.cats.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}
   ${g.notes?`<p style="white-space:pre-wrap">${esc(g.notes)}</p>`:''}
-  <div class="acts" style="margin-top:16px"><button class="btn red" data-act="playFor" data-id="${esc(g.id)}">Nouvelle partie</button><button class="btn ghost" data-act="editGame" data-id="${esc(g.id)}">Modifier</button></div>`);
+  <div class="acts" style="margin-top:16px"><button class="btn red" data-act="tStart" data-id="${esc(g.id)}">Lancer le chrono</button><button class="btn ghost" data-act="playFor" data-id="${esc(g.id)}">Noter une partie</button><button class="btn ghost" data-act="editGame" data-id="${esc(g.id)}">Modifier</button></div>`);
 }
 function playForm(p,gameId,loc){
   const g=p?gById(p.gameId):gameId?gById(gameId):null;
@@ -587,7 +594,8 @@ function savePlay(){
     if(!b)put('bars',{id:nid(),name:barName,city:'',address:'',status:'visited',rating:0,r1:0,r2:0,r3:0,r4:0,price:'',visit:o.date,url:'',notes:'',created:Date.now()});
     else if(b.status==='totry'||!b.visit||o.date>b.visit){const{_dirty,...rest}=b;put('bars',{...rest,status:'visited',visit:!b.visit||o.date>b.visit?o.date:b.visit})}
   }
-  close();put('plays',o);toast('Partie enregistrée');
+  const fromT=draft.fromTimer;close();put('plays',o);toast('Partie enregistrée');
+  if(fromT){T=null;tSave();tShow()}
 }
 
 /* ---------- que jouer ? ---------- */
@@ -626,7 +634,7 @@ function suggest(){
   if(!R.length){el.innerHTML=`<div class="panel2" style="margin-top:0"><h2>Aucun jeu ne colle</h2><p class="note">Rien dans ${src==='all'?'tes jeux':'ta collection'} pour ${np} joueur${np>1?'s':''}${tMax&&tMax<180?' en '+esc(fmtMin(tMax))+' maximum':''}. Essaie avec plus de temps, ou en cherchant aussi dans les jeux joués ailleurs.</p></div>`;return}
   const best=R[pickIdx%R.length],g=best.g;
   el.innerHTML=`<div class="result" style="background:${col(g.name)}">${imgSrc(g)?`<div class="rimg"><img src="${esc(imgSrc(g))}" alt=""></div>`:''}<p style="margin:0 0 6px;opacity:.9">${pickIdx?'Autre idée…':'Ma proposition'}</p><h2>${esc(g.name)}</h2><div class="why">${best.why.map(w=>`<span>${esc(w)}</span>`).join('')}</div>${best.miss.length?`<p style="margin:10px 0 0;font-size:13px;opacity:.9">Infos manquantes : ${esc(best.miss.join(', '))}</p>`:''}</div>
-  <div class="acts" style="margin-top:10px">${R.length>1?'<button class="btn ghost" data-act="pickNext">Autre idée</button>':''}<button class="btn" data-act="playFor" data-id="${esc(g.id)}">Noter la partie</button></div>
+  <div class="acts" style="margin-top:10px">${R.length>1?'<button class="btn ghost" data-act="pickNext">Autre idée</button>':''}<button class="btn" data-act="tStart" data-id="${esc(g.id)}">On y joue : chrono</button></div>
   <h3 style="font:600 20px Fredoka,sans-serif;margin:22px 0 10px">Tous les jeux qui conviennent (${R.length})</h3>
   ${R.map(x=>`<button class="sugg" data-game="${esc(x.g.id)}"><div class="mini" style="background:${col(x.g.name)}">${face(x.g)}</div><div><h3>${esc(x.g.name)}</h3><div class="meta">${[plLabel(x.g),fmtMin(x.g.duration),x.n?x.n+' partie'+(x.n>1?'s':''):'jamais joué'].filter(Boolean).map(esc).join(' · ')}</div></div>${x.miss.length?'<span class="fit" style="color:var(--mute)">infos ?</span>':''}</button>`).join('')}`;
 }
@@ -761,8 +769,13 @@ document.addEventListener('click',async e=>{
   if(t.dataset.kp){syncRows();const e2=draft.players.findIndex(x=>!(x.name||'').trim());if(e2>=0)draft.players[e2].name=t.dataset.kp;else draft.players.push({name:t.dataset.kp,score:'',win:false});return drawRows()}
   const a=t.dataset.act;if(!a)return;
   if(a==='close')return close();
-  if(a==='add')return open(`<h2>Ajouter</h2><div class="choice"><button class="btn red" data-act="newPlay">Une partie</button><button class="btn" data-act="newGame">Un jeu</button><button class="btn ghost" data-act="newBar">Un bar à jeux</button></div>`);
+  if(a==='add')return open(`<h2>Ajouter</h2><div class="choice"><button class="btn red" data-act="newPlay">Une partie</button><button class="btn" data-act="tPick">Lancer le chrono d'une partie</button><button class="btn" data-act="newGame">Un jeu</button><button class="btn ghost" data-act="newBar">Un bar à jeux</button></div>`);
   if(a==='newBar')return barForm();
+  if(a==='tStart')return tStart(t.dataset.id);
+  if(a==='tPick')return open(`<h2>Lancer le chrono</h2><form class="f" id="ft"><div><label class="l" for="tG">Jeu</label><input id="tG" list="dlGames" required autocomplete="off" placeholder="Nom du jeu"></div><div class="acts"><button class="btn red" type="submit">Démarrer</button></div></form>`);
+  if(a==='tPause'){if(!T)return;if(T.pausedAt){T.paused+=Date.now()-T.pausedAt;T.pausedAt=0}else T.pausedAt=Date.now();tSave();return tShow()}
+  if(a==='tEnd')return tEnd();
+  if(a==='tCancel'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Annuler ?';setTimeout(()=>{t.dataset.sure='';t.textContent='×'},4000);return}T=null;tSave();tShow();return toast('Chrono annulé')}
   if(a==='addCat'){const v=$('#gCatNew').value.trim();if(!v)return;const ex=allCats().find(c=>c.toLowerCase()===v.toLowerCase())||v;if(!draft.cats.includes(ex))draft.cats.push(ex);$('#gCatNew').value='';$('#gCats').innerHTML=catChips();return}
   if(a==='imgClear'){draft.img=null;$('#gPrev').textContent=ini($('#gN').value||'?');t.hidden=true;return}
   if(a==='editBar')return barForm(S.bars.find(x=>x.id===t.dataset.id));
@@ -798,7 +811,7 @@ document.addEventListener('click',async e=>{
   if(a==='syncNow'){if(!atOn())return settingsForm();return sync(true)}
   if(a==='unlink'){cfg.token='';saveLocal();close();setSync('off');return toast('Airtable débranché')}
 });
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fg')saveGame();else if(e.target.id==='fp')savePlay();else if(e.target.id==='fi')doImport();else if(e.target.id==='fs')saveSettings();else if(e.target.id==='fb')saveBar()});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fg')saveGame();else if(e.target.id==='fp')savePlay();else if(e.target.id==='fi')doImport();else if(e.target.id==='fs')saveSettings();else if(e.target.id==='fb')saveBar();else if(e.target.id==='ft'){const n=$('#tG').value.trim();if(!n)return;let g=S.games.find(x=>x.name.toLowerCase()===n.toLowerCase());if(!g){g={id:nid(),name:n,status:'other',rating:0,created:Date.now()};put('games',g)}tStart(g.id)}});
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
 $('#sort').addEventListener('change',e=>{sortBy=e.target.value;render()});
 $('#bSort').addEventListener('change',e=>{bSort=e.target.value;renderBars()});
@@ -812,6 +825,30 @@ $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)close()});
 $('#tu').addEventListener('click',()=>{const f=undoFn;$('#toast').hidden=true;undoFn=null;if(f)f()});
 
+/* ---------- chrono ---------- */
+const TK='ludo-timer';let T=null,tInt=0;try{T=JSON.parse(lsGet(TK)||'null')}catch(e){}
+const tElapsed=()=>T?(T.pausedAt||Date.now())-T.start-(T.paused||0):0;
+function tSave(){if(T)lsSet(TK,JSON.stringify(T));else{try{localStorage.removeItem(TK)}catch(e){}}}
+function tShow(){
+  const el=$('#timer');clearInterval(tInt);
+  if(!T){el.hidden=true;document.body.classList.remove('timing');return}
+  const g=gById(T.gameId);el.hidden=false;document.body.classList.add('timing');
+  $('#tGame').textContent=(g?g.name:'Partie')+(T.pausedAt?' · en pause':'');$('#tPause').textContent=T.pausedAt?'Reprendre':'Pause';
+  const tick=()=>{const s=Math.floor(tElapsed()/1000),h=Math.floor(s/3600),m=Math.floor(s/60)%60;$('#tClock').textContent=(h?h+':'+pad(m):m)+':'+pad(s%60)};
+  tick();if(!T.pausedAt)tInt=setInterval(tick,1000);
+}
+function tStart(gameId){
+  if(T&&!confirmT())return;
+  const d=new Date();T={gameId,start:Date.now(),paused:0,pausedAt:0,date:today()};tSave();tShow();close();
+  const g=gById(gameId);toast('Chrono lancé'+(g?' pour '+g.name:''));
+}
+let tSure=0;const confirmT=()=>{if(Date.now()-tSure<4000)return true;tSure=Date.now();toast('Un chrono tourne déjà : touche à nouveau pour le remplacer');return false};
+function tEnd(){
+  if(!T)return;const min=Math.max(1,Math.round(tElapsed()/60000));
+  playForm(null,T.gameId);$('#pT').value=min;$('#pD').value=T.date;draft.fromTimer=true;
+  toast('Partie de '+fmtMin(min)+' : ajoute les scores');
+}
+tShow();
 render();setSync(atOn()?'busy':'off');sync();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&atOn()&&Date.now()-(cfg.last||0)>30*60000)sync()});
 window.addEventListener('online',()=>{if(atOn())sync()});
