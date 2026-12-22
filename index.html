@@ -379,6 +379,24 @@ async function saveSettings(){
   saveLocal();close();toast('Airtable branché');sync(true);
 }
 
+/* ---------- choix d'un jeu (liste + nouveau) ---------- */
+function gamePicker(px,sel){
+  const grp=[['owned','Ma collection'],['other','Joués ailleurs'],['wish','Envies']];
+  const by=k=>S.games.filter(g=>g.status===k).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+  const opts=grp.map(([k,l])=>{const L=by(k);return L.length?`<optgroup label="${l}">${L.map(g=>`<option value="${esc(g.id)}"${g.id===sel?' selected':''}>${esc(g.name)}</option>`).join('')}</optgroup>`:''}).join('');
+  const none=!S.games.length;
+  return `<select id="${px}Sel" data-gp="${px}" aria-label="Jeu">${sel?'':'<option value="" selected disabled>Choisis un jeu…</option>'}${opts}<option value="__new"${none?' selected':''}>+ Nouveau jeu…</option></select>
+  <input id="${px}New" style="margin-top:8px" placeholder="Nom du nouveau jeu" autocomplete="off"${none?'':' hidden'}>`;
+}
+function pickedGame(px){
+  const v=$('#'+px+'Sel').value;
+  if(v&&v!=='__new')return gById(v)||null;
+  const n=$('#'+px+'New').value.trim();if(!n)return null;
+  let g=S.games.find(x=>x.name.toLowerCase()===n.toLowerCase());
+  if(!g){g={id:nid(),name:n,status:'other',rating:0,created:Date.now()};put('games',g)}
+  return g;
+}
+document.addEventListener('change',e=>{const px=e.target.dataset&&e.target.dataset.gp;if(!px)return;const nw=$('#'+px+'New'),on=e.target.value==='__new';nw.hidden=!on;if(on)nw.focus()});
 /* ---------- catégories ---------- */
 const CATS=['Ambiance','Rôles cachés','Bluff & déduction','Cartes','Plis','Stop ou encore','Quiz & culture','Mots','Pose de tuiles','Familial','Stratégie','Coopératif','Dés','Rapidité','Adresse','Gestion','Enquête','Duo'];
 const usedCats=L=>{const c={};for(const g of L)for(const x of g.cats||[])c[x]=(c[x]||0)+1;return Object.keys(c).sort((a,b)=>c[b]-c[a]||a.localeCompare(b,'fr'))};
@@ -536,7 +554,7 @@ function playForm(p,gameId,loc){
   const barOpts=bl.map(b=>`<option value="${esc(b.name)}"${b.name===lm.bar?' selected':''}>${esc(b.name)}${b.city?' · '+esc(b.city):''}</option>`).join('');
   draft={kind:'play',locMode:lm.mode,id:p&&p.id,created:p&&p.created,players:p?(p.players||[]).map(x=>({...x})):[{name:'',score:'',win:false}]};
   open(`<h2>${p?'Modifier la partie':'Nouvelle partie'}</h2><form class="f" id="fp">
-  <div><label class="l" for="pG">Jeu</label><input id="pG" list="dlGames" required autocomplete="off" value="${esc(g&&g.name)}" placeholder="Nom du jeu"></div>
+  <div><label class="l" for="pGSel">Jeu</label>${gamePicker('pG',g&&g.id)}</div>
   <div class="two"><div><label class="l" for="pD">Date</label><input id="pD" type="date" value="${esc(p?p.date:today())}"></div><div><label class="l" for="pT">Durée (min)</label><input id="pT" type="number" inputmode="numeric" min="0" value="${esc(p?p.duration:(g&&g.duration)||'')}"></div></div>
   <div><label class="l">Lieu</label><div class="opts" id="locOpts"><button type="button" data-loc-m="home">Chez moi</button><button type="button" data-loc-m="bar">Bar à jeux</button><button type="button" data-loc-m="other">Ailleurs</button></div>
   <div id="locBar" style="margin-top:8px" hidden><select id="pBar" aria-label="Bar à jeux">${barOpts}<option value="__new">Autre bar…</option></select><input id="pBarNew" style="margin-top:8px" placeholder="Nom du bar" autocomplete="off" hidden></div>
@@ -581,9 +599,7 @@ function drawRows(){
 }
 function savePlay(){
   syncRows();
-  const gn=$('#pG').value.trim();if(!gn)return;
-  let g=S.games.find(x=>x.name.toLowerCase()===gn.toLowerCase());
-  if(!g){g={id:nid(),name:gn,status:'other',rating:0,created:Date.now()};put('games',g)}
+  const g=pickedGame('pG');if(!g){toast('Choisis un jeu ou saisis-en un nouveau');return}
   let loc=HOME,barName='';
   if(draft.locMode==='other')loc=$('#pL').value.trim();
   else if(draft.locMode==='bar'){barName=($('#pBar').hidden||$('#pBar').value==='__new'?$('#pBarNew').value:$('#pBar').value).trim();loc=barName}
@@ -772,7 +788,7 @@ document.addEventListener('click',async e=>{
   if(a==='add')return open(`<h2>Ajouter</h2><div class="choice"><button class="btn red" data-act="newPlay">Une partie</button><button class="btn" data-act="tPick">Lancer le chrono d'une partie</button><button class="btn" data-act="newGame">Un jeu</button><button class="btn ghost" data-act="newBar">Un bar à jeux</button></div>`);
   if(a==='newBar')return barForm();
   if(a==='tStart')return tStart(t.dataset.id);
-  if(a==='tPick')return open(`<h2>Lancer le chrono</h2><form class="f" id="ft"><div><label class="l" for="tG">Jeu</label><input id="tG" list="dlGames" required autocomplete="off" placeholder="Nom du jeu"></div><div class="acts"><button class="btn red" type="submit">Démarrer</button></div></form>`);
+  if(a==='tPick')return open(`<h2>Lancer le chrono</h2><form class="f" id="ft"><div><label class="l" for="tGSel">Jeu</label>${gamePicker('tG','')}</div><div class="acts"><button class="btn red" type="submit">Démarrer</button></div></form>`);
   if(a==='tPause'){if(!T)return;if(T.pausedAt){T.paused+=Date.now()-T.pausedAt;T.pausedAt=0}else T.pausedAt=Date.now();tSave();return tShow()}
   if(a==='tEnd')return tEnd();
   if(a==='tCancel'){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Annuler ?';setTimeout(()=>{t.dataset.sure='';t.textContent='×'},4000);return}T=null;tSave();tShow();return toast('Chrono annulé')}
@@ -811,7 +827,7 @@ document.addEventListener('click',async e=>{
   if(a==='syncNow'){if(!atOn())return settingsForm();return sync(true)}
   if(a==='unlink'){cfg.token='';saveLocal();close();setSync('off');return toast('Airtable débranché')}
 });
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fg')saveGame();else if(e.target.id==='fp')savePlay();else if(e.target.id==='fi')doImport();else if(e.target.id==='fs')saveSettings();else if(e.target.id==='fb')saveBar();else if(e.target.id==='ft'){const n=$('#tG').value.trim();if(!n)return;let g=S.games.find(x=>x.name.toLowerCase()===n.toLowerCase());if(!g){g={id:nid(),name:n,status:'other',rating:0,created:Date.now()};put('games',g)}tStart(g.id)}});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fg')saveGame();else if(e.target.id==='fp')savePlay();else if(e.target.id==='fi')doImport();else if(e.target.id==='fs')saveSettings();else if(e.target.id==='fb')saveBar();else if(e.target.id==='ft'){const g=pickedGame('tG');if(!g)return toast('Choisis un jeu ou saisis-en un nouveau');tStart(g.id)}});
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
 $('#sort').addEventListener('change',e=>{sortBy=e.target.value;render()});
 $('#bSort').addEventListener('change',e=>{bSort=e.target.value;renderBars()});
