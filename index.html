@@ -380,7 +380,7 @@ async function saveSettings(){
 }
 
 /* ---------- catégories ---------- */
-const CATS=['Ambiance','Rôles cachés','Bluff & déduction','Cartes','Plis','Stop ou encore','Quiz & culture','Mots','Pose de tuiles','Familial','Stratégie','Coopératif','Dés','Rapidité','Gestion','Enquête','Duo'];
+const CATS=['Ambiance','Rôles cachés','Bluff & déduction','Cartes','Plis','Stop ou encore','Quiz & culture','Mots','Pose de tuiles','Familial','Stratégie','Coopératif','Dés','Rapidité','Adresse','Gestion','Enquête','Duo'];
 const usedCats=L=>{const c={};for(const g of L)for(const x of g.cats||[])c[x]=(c[x]||0)+1;return Object.keys(c).sort((a,b)=>c[b]-c[a]||a.localeCompare(b,'fr'))};
 const allCats=()=>[...new Set([...CATS,...usedCats(S.games)])];
 const catBtns=(list,cur,attr,allLabel)=>`<button type="button" data-${attr}="" aria-pressed="${!cur}">${allLabel}</button>`+list.map(c=>`<button type="button" data-${attr}="${esc(c)}" aria-pressed="${c===cur}">${esc(c)}</button>`).join('');
